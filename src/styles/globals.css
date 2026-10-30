@@ -1,0 +1,16 @@
+:root {
+  --cor-principal: #0C3B2E,
+  --cor-terciariaDourada: #EDC06D,
+  --cor-secundaria: #8E1B33,
+  --cor-branca: #ffffff,
+   --tmn-titulo: 40px;
+  --cor-terciariaBege: #F1EFE3,
+  --tmn-txt-btn: 17px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font-principal);
+}
