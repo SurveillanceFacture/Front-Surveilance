@@ -1,11 +1,12 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+
+import "./globals.css";
+import ListagemRepresentante from "./representantes";
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-      
+    <div >
+      <main >
+        <ListagemRepresentante/>
       </main>
     </div>
   );
