@@ -6,6 +6,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
 import ListagemEmpresa from "./empresas";
 import ListagemRepresentante from "./representantes";
+import { Upload } from "./uploadsxml";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -32,7 +33,7 @@ export default function RootLayout({
             className={`${geistSans.variable} ${geistMono.variable}`}
         >
         <body>
-                       <ListagemRepresentante/>
+                       <Upload/>
         </body>
         </html>
     );
