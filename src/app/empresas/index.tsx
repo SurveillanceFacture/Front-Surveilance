@@ -4,7 +4,7 @@ import styles from "./empresa.module.css"
 
 
 const ListagemEmpresa = () => {
-    return(
+    return (
         <>
             {/* <Sidebar/> */}
             <main id={styles.main}>
@@ -12,16 +12,16 @@ const ListagemEmpresa = () => {
                     <h1 className={styles.titulo}>Listagem de  empresas clientes</h1>
                     {/* <Perfil/> */}
                 </header>
-                
-                <div className={styles.espacoDaTabela}>
-                        <div className={styles.pesquisaCadastro}>
-                            <input type="search" className={styles.inputPesquisa} placeholder="Pesquisa de empresa" />
 
-                            <button className={styles.btnCadastro}>+ Cadastrar empresa</button>
-                        </div>
-                       
-                <TabelaEmpresa/>
-        
+                <div className={styles.espacoDaTabela}>
+                    <div className={styles.pesquisaCadastro}>
+                        <input type="search" className={styles.inputPesquisa} placeholder="Pesquisa de empresa" />
+
+                        <button className={styles.btnCadastro}>+ Cadastrar empresa</button>
+                    </div>
+
+                    <TabelaEmpresa />
+
                 </div>
             </main>
         </>

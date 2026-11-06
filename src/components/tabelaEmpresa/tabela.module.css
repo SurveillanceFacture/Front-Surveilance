@@ -46,7 +46,7 @@
 .navegacao {
   display: flex;
   align-items: center;
-  width: 100%;
+  width: 25%;
   gap: 12px;
 }
 
@@ -68,3 +68,4 @@
   border-radius: 5px;
   min-width: 35px;
 }
+

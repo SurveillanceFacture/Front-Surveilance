@@ -1,6 +1,7 @@
-
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+"use client"
 import styles from "./tabela.module.css";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faSliders } from "@fortawesome/free-solid-svg-icons";
 
 const empresas = [
     { cnpj: "00.000.000/0000-00", nome: "Empresa 01", tipo: "Matriz" },
@@ -39,13 +40,14 @@ export default function TabelaEmpresas() {
                                     aria-label={`Configurar ${empresa.nome}`}
                                     title="Configurar empresa"
                                 >
-                                    <span></span>
+                                    <span className={styles.spanAcoes}><FontAwesomeIcon icon={faSliders} size="1x"  /></span>
                                 </button>
                             </td>
                         </tr>
                     ))}
                 </tbody>
             </table>
+
             <div className={styles.paginacao}>
                 <span>Página 1 de 52</span>
 
