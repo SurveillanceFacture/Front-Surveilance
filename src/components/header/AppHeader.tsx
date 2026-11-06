@@ -34,6 +34,9 @@ export default function AppHeader({
                 alignItems: "center",
                 gap: 16,
                 marginBottom: 24,
+                backgroundColor: "#F1EFE3",
+                width: "100%",
+                padding: "1%"
             }}
         >
             <button

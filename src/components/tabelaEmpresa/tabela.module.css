@@ -1,0 +1,71 @@
+.tabela {
+  width: 100%;
+}
+
+.tabela th {
+  height: 75px;
+  text-align: left;
+  padding: 0 30px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #555;
+}
+
+.tabela td {
+  height: 54px;
+  padding: 0 30px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #172b25;
+}
+
+
+
+.botaoAcao {
+  border: none;
+  background: transparent;
+  color: #888;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.botaoAcao:hover {
+  color: var(--cor-principal);
+}
+
+.paginacao {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 22px;
+  font-size: 13px;
+  color: #777;
+}
+
+.navegacao {
+  display: flex;
+  align-items: center;
+  width: 25%;
+  gap: 12px;
+}
+
+.navegacao button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 8px;
+  color: #333;
+}
+
+.navegacao button:disabled {
+  color: #ccc;
+}
+
+.navegacao .paginaAtiva {
+  background-color: var(--cor-principal);
+  color: white;
+  border-radius: 5px;
+  min-width: 35px;
+}
+

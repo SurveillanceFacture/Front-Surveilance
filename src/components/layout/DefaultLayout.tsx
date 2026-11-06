@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import AppSidebar from "@/components/sidebar/AppSidebar";
 import AppHeader from "@/components/header/AppHeader";
+import styles from "./DefaultLayout.module.css";
 
 type PageShellProps = {
     children: ReactNode;
@@ -8,12 +9,14 @@ type PageShellProps = {
 
 export default function DefaultLayout({ children }: PageShellProps) {
     return (
-        <div style={{ display: "flex", minHeight: "100vh" }}>
+        <div className={styles.layout}>
             <AppSidebar />
-            <main style={{ flex: 1, minWidth: 0, padding: 24 , backgroundColor: "#f5f5f5"}}>
+
+            <div className={styles.conteudo}>
                 <AppHeader />
+
                 {children}
-            </main>
+            </div>
         </div>
     );
 }
