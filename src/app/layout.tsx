@@ -1,38 +1,38 @@
+"use client";
 
-import type { Metadata } from "next";
-import { Inter, Merriweather } from "next/font/google";
-
+import { useEffect } from "react";
+import { Geist, Geist_Mono } from "next/font/google";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
+import { Notificacao } from "./notificacao/notificacao";
 
-const merriweather = Merriweather({
-  variable: "--font-principal",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const geistSans = Geist({
+    variable: "--font-geist-sans",
+    subsets: ["latin"],
 });
 
-const inter = Inter({
-  variable: "--font-secundaria",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const geistMono = Geist_Mono({
+    variable: "--font-geist-mono",
+    subsets: ["latin"],
 });
-
-export const metadata: Metadata = {
-  title: "Surveillance Facture",
-  description: "Sistema de auditoria e conferência fiscal",
-};
 
 export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
+                                       children,
+                                   }: Readonly<{
+    children: React.ReactNode;
 }>) {
-  return (
-    <html
-      lang="pt-BR"
-      className={`${merriweather.variable} ${inter.variable}`}
-    >
-      <body>{children}</body>
-    </html>
-  );
+    useEffect(() => {
+        import("bootstrap").catch(console.error);
+    }, []);
+
+    return (
+        <html
+            lang="pt-BR"
+            className={`${geistSans.variable} ${geistMono.variable}`}
+        >
+        <body>
+        <Notificacao/>
+        </body>
+        </html>
+    );
 }
