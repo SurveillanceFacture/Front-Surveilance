@@ -7,7 +7,6 @@
     --sb-muted: #8fb0a3;
     --sb-logo-bg: #14402f;
 
-
     background: var(--sb-bg);
     color: var(--sb-text);
     padding: 20px 14px;
@@ -18,8 +17,15 @@
     width: 240px;
     min-width: 240px;
     max-width: 240px;
-    min-height: 100vh;
     flex-shrink: 0;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    z-index: 100;
 }
 
 .brand {

@@ -3,9 +3,10 @@
   --cor-terciariaDourada: #EDC06D;
   --cor-secundaria: #8E1B33;
   --cor-branca: #ffffff;
-   --tmn-titulo: 40px;
+  --tmn-titulo: 40px;
   --cor-terciariaBege: #F1EFE3;
   --tmn-txt-btn: 17px;
+  --font-principal: var(--font-geist-sans), sans-serif;
 }
 
 * {
@@ -13,4 +14,20 @@
   padding: 0;
   box-sizing: border-box;
   font-family: var(--font-principal);
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: #FCFAED;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#__next,
+body > div {
+  min-height: inherit;
 }
