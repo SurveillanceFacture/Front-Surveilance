@@ -1,10 +1,8 @@
-"use client";
 
-import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
-import RecuperarSenha from "@/app/recuperar-senha/page";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -17,14 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export default function RootLayout({
-                                       children,
-                                   }: Readonly<{
-    children: React.ReactNode;
+    children,
+}: Readonly<{
+    children: ReactNode;
 }>) {
-    useEffect(() => {
-        import("bootstrap").catch(console.error);
-    }, []);
-
     return (
         <html
             lang="pt-BR"

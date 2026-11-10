@@ -46,8 +46,8 @@
 .navegacao {
   display: flex;
   align-items: center;
-  width: 25%;
-  gap: 12px;
+  width: 30%;
+  gap: 10px;
 }
 
 .navegacao button {

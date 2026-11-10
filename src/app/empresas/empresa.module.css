@@ -18,8 +18,8 @@
 }
 
 .titulo {
-    color: var(--cor-principal);
-    font-size: var(--tmn-titulo);
+    color: var(--cor-principal);  
+    font-size: clamp(24px, 3vw, var(--tmn-titulo));
 }
 
 .espacoDaTabela {
