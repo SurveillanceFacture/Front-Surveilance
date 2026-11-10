@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
-import { Notificacao } from "./notificacao/notificacao";
+import Notificacao from "@/components/notificacao/notificacao";
+import Dashboard from "./dashboard/page";
+
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -31,7 +33,7 @@ export default function RootLayout({
             className={`${geistSans.variable} ${geistMono.variable}`}
         >
         <body>
-        <Notificacao/>
+        {children}
         </body>
         </html>
     );
