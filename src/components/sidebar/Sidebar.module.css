@@ -133,3 +133,64 @@
     color: var(--sb-gold);
     font-style: normal;
 }
+
+
+/* Tablets */
+@media (max-width: 992px) {
+  .sb {
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+    padding: 20px 10px;
+  }
+
+  .item {
+    font-size: 9px;
+  }
+}
+
+/* Celulares */
+@media (max-width: 600px) {
+  .sb {
+    width: 65px;
+    min-width: 65px;
+    max-width: 65px;
+    padding: 20px 8px;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .brandText,
+  .sectionTitle {
+    display: none;
+  }
+
+  .nav {
+    width: 100%;
+  }
+
+  .list {
+    align-items: center;
+  }
+
+  .item {
+    justify-content: center;
+    width: 100%;
+    padding: 10px 5px;
+    font-size: 0;
+  }
+
+  .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .rightIcon {
+    display: none;
+  }
+}

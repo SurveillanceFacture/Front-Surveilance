@@ -17,7 +17,7 @@ const ListagemRepresentante = () => {
                         <input
                             type="search"
                             className={styles.inputPesquisa}
-                            placeholder="Pesquisa de empresa"
+                            placeholder="Pesquisa de representante"
                         />
 
                         <button className={styles.btnCadastro}>

@@ -1,5 +1,8 @@
+
 .tabela {
   width: 100%;
+  border-collapse: collapse;
+   min-width: 550px;
 }
 
 .tabela th {
@@ -9,6 +12,7 @@
   font-size: 13px;
   font-weight: 700;
   color: #555;
+  white-space: nowrap;
 }
 
 .tabela td {
@@ -27,11 +31,14 @@
   color: #888;
   font-size: 22px;
   cursor: pointer;
+  transition: color 0.2s ease;
 }
 
 .botaoAcao:hover {
   color: var(--cor-principal);
 }
+
+
 
 .paginacao {
   width: 100%;
@@ -41,12 +48,13 @@
   padding: 0 22px;
   font-size: 13px;
   color: #777;
+  gap: 15px;
 }
 
 .navegacao {
   display: flex;
   align-items: center;
-  width: 30%;
+  width: auto;
   gap: 10px;
 }
 
@@ -56,10 +64,12 @@
   cursor: pointer;
   padding: 8px;
   color: #333;
+  border-radius: 5px;
 }
 
 .navegacao button:disabled {
   color: #ccc;
+  cursor: not-allowed;
 }
 
 .navegacao .paginaAtiva {
@@ -67,4 +77,78 @@
   color: white;
   border-radius: 5px;
   min-width: 35px;
+}
+
+
+
+@media (max-width: 992px) {
+  .tabela th,
+  .tabela td {
+    padding: 0 20px;
+  }
+
+  .paginacao {
+    padding: 0 15px;
+  }
+}
+
+
+
+@media (max-width: 600px) {
+  .tabela {
+    min-width: 600px;
+  }
+
+  .tabela th {
+    height: 60px;
+    padding: 0 15px;
+    font-size: 12px;
+  }
+
+  .tabela td {
+    height: 50px;
+    padding: 0 15px;
+    font-size: 13px;
+  }
+
+  .botaoAcao {
+    font-size: 19px;
+  }
+
+  .paginacao {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+    gap: 12px;
+    font-size: 12px;
+  }
+
+  .navegacao {
+    width: 100%;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .navegacao button {
+    padding: 7px;
+  }
+
+  .navegacao .paginaAtiva {
+    min-width: 32px;
+  }
+}
+
+
+@media (max-width: 360px) {
+  .paginacao {
+    font-size: 11px;
+  }
+
+  .navegacao {
+    gap: 2px;
+  }
+
+  .navegacao button {
+    padding: 6px;
+  }
 }

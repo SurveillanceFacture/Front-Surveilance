@@ -18,7 +18,8 @@
 
 .titulo {
     color: var(--cor-principal);
-    font-size: clamp(24px, 3vw, var(--tmn-titulo));
+    font-size: 2rem;
+    font-weight: 700;
 }
 
 .espacoDaTabela {
@@ -58,6 +59,10 @@
     border: none;
     color: #717975;
     box-sizing: border-box;
+}
+
+.inputPesquisa:focus{
+    border: var(--cor-principal);
 }
 
 .btnCadastro {

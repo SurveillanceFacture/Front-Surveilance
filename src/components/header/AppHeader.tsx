@@ -34,7 +34,7 @@ export default function AppHeader({
                 alignItems: "center",
                 gap: 16,
                 marginBottom: 24,
-                backgroundColor: "#F1EFE3",
+                backgroundColor: "var(--cor-terciariaBege)",
                 width: "100%",
                 padding: "1%"
             }}

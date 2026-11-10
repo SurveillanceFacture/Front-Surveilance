@@ -8,6 +8,7 @@ type SidebarProps = {
 };
 
 export default function Sidebar({ logoSrc, children }: SidebarProps) {
+    logoSrc = "/imgs/logoSimples.jpg"
     return (
         <aside className={styles.sb}>
             <div className={styles.brand}>

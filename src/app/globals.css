@@ -4,7 +4,7 @@
   --cor-secundaria: #8E1B33;
   --cor-branca: #ffffff;
   --tmn-titulo: 40px;
-  --cor-terciariaBege: #F1EFE3;
+  --cor-terciariaBege: #fdfbf0;
   --tmn-txt-btn: 17px;
   --font-principal: var(--font-geist-sans), sans-serif;
 }
@@ -13,7 +13,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: var(--font-principal);
+  font-family: "Merriweather", "Georgia", serif;
 }
 
 html,
