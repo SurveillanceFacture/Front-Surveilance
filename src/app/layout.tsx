@@ -24,9 +24,9 @@ export default function RootLayout({
             lang="pt-BR"
             className={`${geistSans.variable} ${geistMono.variable}`}
         >
-            <body>
-                {children}
-            </body>
+        <body>
+        {children}
+        </body>
         </html>
     );
 }
