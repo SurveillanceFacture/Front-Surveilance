@@ -1,26 +1,21 @@
 #main {
     background-color: var(--cor-terciariaBege);
-    padding: 2%;
-    padding-top: 4%;
+    padding: 2rem;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 30px;
+    gap: 1.5rem;
     width: 100%;
-    min-height: 90%;
+    min-height: 100%;
     box-sizing: border-box;
 }
 
 .topoDaTela {
     width: 100%;
-    margin-bottom: 1.5rem !important;
-    min-height: 15vh;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     gap: 5px;
 }
-
 
 .titulo {
     color: var(--cor-principal);
@@ -31,19 +26,15 @@
 .espacoDaTabela {
     background-color: var(--cor-branca);
     width: 100%;
-    max-width: 100%;
     min-height: 650px;
     height: auto;
-    padding: 2%;
+    padding: 1.5rem;
     border: none;
-    border-radius: 10px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-        0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 61, 46, 0.06);
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 35px;
+    gap: 1.5rem;
     box-sizing: border-box;
 }
 
@@ -57,36 +48,41 @@
 
 .inputPesquisa {
     background-color: var(--cor-terciariaBege);
-    padding: 10px;
+    padding: 0 14px;
     width: 30%;
-    min-height: 40px;
-    font-size: 15px;
+    height: 44px;
+    font-size: 0.95rem;
     border-radius: 8px;
-    border: none;
+    border: 1px solid #d0cdbf;
     color: #717975;
     box-sizing: border-box;
 }
 
 .inputPesquisa:focus {
     outline: none;
-    border: 2px solid var(--cor-principal);
+    border-color: var(--cor-principal);
+    box-shadow: 0 0 0 3px rgba(15, 61, 46, 0.12);
 }
 
 .btnCadastro {
     width: auto;
-    min-height: 40px;
+    height: 44px;
     border: none;
-    border-radius: 10px;
+    border-radius: 8px;
     color: var(--cor-branca);
-    padding: 8px 20px;
+    padding: 0 20px;
     font-size: var(--tmn-txt-btn);
     background-color: var(--cor-principal);
     cursor: pointer;
 }
 
 @media (max-width: 768px) {
+    #main {
+        padding: 1rem;
+    }
+
     .espacoDaTabela {
-        padding: 16px;
+        padding: 1rem;
         overflow-x: auto;
     }
 
@@ -101,7 +97,7 @@
 
 @media (max-width: 480px) {
     .titulo {
-        font-size: 24px;
+        font-size: 1.5rem;
     }
 
     .btnCadastro {
