@@ -22,20 +22,20 @@
 
 .titulo {
     color: var(--cor-principal);
-    font-size: clamp(24px, 3vw, var(--tmn-titulo));
+    font-size: 2rem;
+    font-weight: 700;
 }
 
 .espacoSubtitulo {
     justify-content: center;
     align-items: flex-start;
-    gap: 8px;
     height: 15%;
-    width: 19%;
+    width: 30%;
     display: flex;
 }
 
 .subtitulo {
-    font-size: 10px;
+    font-size: .8rem;
     color: #414945;
 }
 

@@ -1,0 +1,26 @@
+.modal {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    width: 130px;
+    padding: 8px;
+    background-color: var(--cor-terciariaBege);
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+}
+
+.btnAcoes{
+    background-color: transparent;
+    align-items: center;
+    gap: 4px;
+    color: var(--cor-principal);
+    font-weight: 600;
+    display: flex;
+    border: none;
+}
+

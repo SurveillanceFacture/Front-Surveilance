@@ -2,7 +2,13 @@
 import styles from "./tabela.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Acoes from "../modals/acoes/acoes";
+
+interface TabelaRepresentanteProps {
+    pesquisa: string;
+}
+
 
 const representantes = [
     { id: "123455", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
@@ -16,16 +22,30 @@ const representantes = [
     { id: "123457", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
 ];
 
-export default function TabelaRepresentantes() {
+export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentanteProps) {
+
+    const representantesFiltradas = representantes.filter((representante) => {
+        const termo = pesquisa.toLowerCase().trim();
+
+        return (
+            representante.id.toLowerCase().includes(termo) ||
+            representante.nome.toLowerCase().includes(termo) ||
+            representante.empresa.includes(termo)
+        );
+    });
+
+
     const [paginaAtual, setPaginaAtual] = useState(1);
 
     const itensPorPagina = 7;
 
-    const totalPaginas = Math.ceil(representantes.length / itensPorPagina);
+    const totalPaginas = Math.ceil(
+        representantesFiltradas.length / itensPorPagina
+    );
 
     const indiceInicial = (paginaAtual - 1) * itensPorPagina;
 
-    const representantesPaginadas = representantes.slice(
+    const representantesPaginados = representantesFiltradas.slice(
         indiceInicial,
         indiceInicial + itensPorPagina
     );
@@ -35,6 +55,12 @@ export default function TabelaRepresentantes() {
             setPaginaAtual(pagina);
         }
     }
+
+    useEffect(() => {
+        setPaginaAtual(1);
+    }, [pesquisa]);
+
+    const [representanteSelecionado, setRepresentanteSelecionado] = useState<typeof representantes[number] | null>(null);
     return (
         <>
             <table className={styles.tabela}>
@@ -48,25 +74,38 @@ export default function TabelaRepresentantes() {
                 </thead>
 
                 <tbody>
-                    {representantesPaginadas.map((representante) => (
+                    {representantesPaginados.map((representante) => (
                         <tr key={Number(representante.id)}>
                             <td>{representante.id}</td>
                             <td>{representante.nome}</td>
                             <td>{representante.empresa}</td>
 
                             <td>
-                                <button
-                                    className={styles.botaoAcao}
-                                    aria-label={`Configurar ${representante.nome}`}
-                                    title="Configurar empresa"
-                                >
-                                    <span className={styles.spanAcoes}>
-                                        <FontAwesomeIcon
-                                            icon={faSliders}
-                                            size="1x"
+                                <div className={styles.containerAcoes}>
+                                    <button
+                                        type="button"
+                                        className={styles.botaoAcao}
+                                        aria-label={`Configurar ${representante.nome}`}
+                                        title="Configurar empresa"
+                                        onClick={() =>
+                                            setRepresentanteSelecionado(
+                                                representanteSelecionado?.id === representante.id
+                                                    ? null
+                                                    : representante
+                                            )
+                                        }
+                                    >
+                                        <span className={styles.spanAcoes}>
+                                            <FontAwesomeIcon icon={faSliders} size="1x" />
+                                        </span>
+                                    </button>
+
+                                    {representanteSelecionado?.id === representante.id && (
+                                        <Acoes
+                                            onFechar={() => setRepresentanteSelecionado(null)}
                                         />
-                                    </span>
-                                </button>
+                                    )}
+                                </div>
                             </td>
                         </tr>
                     ))}
@@ -113,6 +152,7 @@ export default function TabelaRepresentantes() {
                     </button>
                 </div>
             </div>
+
 
         </>
     );

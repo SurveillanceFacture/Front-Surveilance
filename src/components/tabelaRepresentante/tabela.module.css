@@ -79,6 +79,11 @@
   min-width: 35px;
 }
 
+.containerAcoes {
+    position: relative;
+    display: inline-block;
+}
+
 
 
 @media (max-width: 992px) {

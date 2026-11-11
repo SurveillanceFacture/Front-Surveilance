@@ -2,7 +2,12 @@
 import styles from "./tabela.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Acoes from "../modals/acoes/acoes";
+
+interface TabelaEmpresaProps {
+    pesquisa: string;
+}
 
 const empresas = [
     { cnpj: "00.000.000/0000-01", nome: "Empresa 01", tipo: "Matriz" },
@@ -16,25 +21,48 @@ const empresas = [
     { cnpj: "00.000.000/0000-09", nome: "Empresa 09", tipo: "Matriz" },
 ];
 
-export default function TabelaEmpresas() {
+export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
+
+    const empresasFiltradas = empresas.filter((empresa) => {
+        const termo = pesquisa.toLowerCase().trim();
+
+        return (
+            empresa.nome.toLowerCase().includes(termo) ||
+            empresa.cnpj.includes(termo) ||
+            empresa.tipo.toLowerCase().includes(termo)
+        );
+    });
+
     const [paginaAtual, setPaginaAtual] = useState(1);
 
     const itensPorPagina = 7;
 
-    const totalPaginas = Math.ceil(empresas.length / itensPorPagina);
+    const totalPaginas = Math.ceil(
+        empresasFiltradas.length / itensPorPagina
+    );
 
     const indiceInicial = (paginaAtual - 1) * itensPorPagina;
 
-    const empresasPaginadas = empresas.slice(
+    const empresasPaginadas = empresasFiltradas.slice(
         indiceInicial,
         indiceInicial + itensPorPagina
     );
+
+
 
     function mudarPagina(pagina: number) {
         if (pagina >= 1 && pagina <= totalPaginas) {
             setPaginaAtual(pagina);
         }
     }
+
+
+    useEffect(() => {
+        setPaginaAtual(1);
+    }, [pesquisa]);
+
+    const [empresaSelecionada, setEmpresaSelecionada] = useState<typeof empresas[number] | null>(null);
+
     return (
         <>
             <table className={styles.tabela}>
@@ -55,18 +83,31 @@ export default function TabelaEmpresas() {
                             <td>{empresa.tipo}</td>
 
                             <td>
-                                <button
-                                    className={styles.botaoAcao}
-                                    aria-label={`Configurar ${empresa.nome}`}
-                                    title="Configurar empresa"
-                                >
-                                    <span className={styles.spanAcoes}>
-                                        <FontAwesomeIcon
-                                            icon={faSliders}
-                                            size="1x"
+                                <div className={styles.containerAcoes}>
+                                    <button
+                                        type="button"
+                                        className={styles.botaoAcao}
+                                        aria-label={`Configurar ${empresa.nome}`}
+                                        title="Configurar empresa"
+                                        onClick={() =>
+                                            setEmpresaSelecionada(
+                                                empresaSelecionada?.cnpj === empresa.cnpj
+                                                    ? null
+                                                    : empresa
+                                            )
+                                        }
+                                    >
+                                        <span className={styles.spanAcoes}>
+                                            <FontAwesomeIcon icon={faSliders} size="1x" />
+                                        </span>
+                                    </button>
+
+                                    {empresaSelecionada?.cnpj === empresa.cnpj && (
+                                        <Acoes
+                                            onFechar={() => setEmpresaSelecionada(null)}
                                         />
-                                    </span>
-                                </button>
+                                    )}
+                                </div>
                             </td>
                         </tr>
                     ))}
@@ -113,6 +154,7 @@ export default function TabelaEmpresas() {
                     </button>
                 </div>
             </div>
+
 
         </>
     );

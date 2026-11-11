@@ -1,8 +1,13 @@
+"use client"
 import TabelaEmpresa from "@/components/tabelaEmpresa";
 import styles from "./empresa.module.css";
 import DefaultLayout from "@/components/layout/DefaultLayout";
+import { useState } from "react";
+
 
 const ListagemEmpresa = () => {
+    const [pesquisa, setPesquisa] = useState("");
+
     return (
         <DefaultLayout>
             <main id={styles.main}>
@@ -18,6 +23,8 @@ const ListagemEmpresa = () => {
                             type="search"
                             className={styles.inputPesquisa}
                             placeholder="Pesquisa de empresa"
+                            value={pesquisa}
+                            onChange={(e) => setPesquisa(e.target.value)}
                         />
 
                         <button className={styles.btnCadastro}>
@@ -25,7 +32,7 @@ const ListagemEmpresa = () => {
                         </button>
                     </div>
 
-                    <TabelaEmpresa />
+                    <TabelaEmpresa pesquisa={pesquisa} />
                 </div>
             </main>
         </DefaultLayout>

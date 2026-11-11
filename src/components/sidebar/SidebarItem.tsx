@@ -17,14 +17,14 @@ type SidebarItemProps = {
 };
 
 export default function SidebarItem({
-                                        label,
-                                        icon,
-                                        href,
-                                        onClick,
-                                        variant = "plain",
-                                        rightIcon,
-                                        expanded = false,
-                                    }: SidebarItemProps) {
+    label,
+    icon,
+    href,
+    onClick,
+    variant = "plain",
+    rightIcon,
+    expanded = false,
+}: SidebarItemProps) {
     const pathname = usePathname();
     const active = href
         ? pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))

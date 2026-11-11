@@ -23,11 +23,7 @@ export default function Upload() {
                     </h1>
 
                     <div className={styles.espacoSubtitulo}>
-                        <FontAwesomeIcon icon={faBuilding} className={styles.iconeEmpresa}/>
-
-                        <h3 className={styles.subtitulo}>
-                            Rede Bom Preço - São Paulo, SP
-                        </h3>
+                        <span className={styles.subtitulo}>Rede Bom Preço - São Paulo, SP</span>
                     </div>
                 </header>
 
