@@ -13,11 +13,11 @@
 
 .topoDaTela {
     width: 100%;
+    margin-bottom: 1.5rem !important;
     min-height: 15vh;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 5px;
 }
 
 .titulo {
@@ -26,17 +26,10 @@
     font-weight: 700;
 }
 
-.espacoSubtitulo {
-    justify-content: center;
-    align-items: flex-start;
-    height: 15%;
-    width: 30%;
-    display: flex;
-}
-
 .subtitulo {
     font-size: .8rem;
     color: #414945;
+    margin-left: 1px;
 }
 
 .iconeEmpresa {

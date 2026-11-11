@@ -14,8 +14,13 @@
 
 .topoDaTela {
     width: 100%;
+    margin-bottom: 1.5rem !important;
     min-height: 15vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
 }
+
 
 .titulo {
     color: var(--cor-principal);

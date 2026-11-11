@@ -1,7 +1,7 @@
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import styles from "./upload.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {faBuilding,faFileArrowUp,faFile} from "@fortawesome/free-solid-svg-icons";
+import { faBuilding, faFileArrowUp, faFile } from "@fortawesome/free-solid-svg-icons";
 
 const tipologias = [
     "NF-e • Mod 55",
@@ -22,12 +22,12 @@ export default function Upload() {
                         Upload de arquivos XML
                     </h1>
 
-                    <div className={styles.espacoSubtitulo}>
-                        <span className={styles.subtitulo}>Rede Bom Preço - São Paulo, SP</span>
-                    </div>
+
+                    <span className={styles.subtitulo}>Rede Bom Preço - São Paulo, SP</span>
+
                 </header>
 
-              
+
                 <section className={styles.espacoParaUpload}>
 
                     <div className={styles.topoEspaco}>
@@ -48,7 +48,7 @@ export default function Upload() {
                         </div>
                     </div>
 
-               
+
                     <section className={styles.selecaoTipologia}>
                         <div className={styles.tituloTipologia}>
                             <span className={styles.numeroindicativo}>1</span>

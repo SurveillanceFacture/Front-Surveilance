@@ -44,7 +44,7 @@ export default function AppSidebar() {
                         ))}
                     </div>
                 )}
-                <SidebarItem label="Dashboard" href="/dashboard" icon={faTableColumns} />
+                <SidebarItem label="Dashboard" href="/painel-executivo" icon={faTableColumns} />
             </SidebarSection>
 
             <SidebarSection title="Análise de dados">
