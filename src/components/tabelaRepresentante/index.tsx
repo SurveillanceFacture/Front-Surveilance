@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useState } from "react";
 import Acoes from "../modals/acoes/acoes";
+import Cadastro from "../modals/cadastro";
 
 interface TabelaRepresentanteProps {
     pesquisa: string;
@@ -28,9 +29,9 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
         const termo = pesquisa.toLowerCase().trim();
 
         return (
-            representante.id.toLowerCase().includes(termo) ||
-            representante.nome.toLowerCase().includes(termo) ||
-            representante.empresa.includes(termo)
+            representante.id.toLocaleLowerCase().includes(termo) ||
+            representante.nome.toLocaleLowerCase().includes(termo) ||
+            representante.empresa.toLocaleLowerCase().includes(termo)
         );
     });
 
@@ -61,14 +62,16 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
     }, [pesquisa]);
 
     const [representanteSelecionado, setRepresentanteSelecionado] = useState<typeof representantes[number] | null>(null);
+    const [representanteEmEdicao, setRepresentanteEmEdicao] = useState<typeof representantes[number] | null>(null);
+    
     return (
         <>
             <table className={styles.tabela}>
                 <thead>
                     <tr>
-                        <th>CNPJ DA EMPRESA</th>
-                        <th>NOME DA EMPRESA</th>
-                        <th>TIPO</th>
+                        <th>ID DO REPRESENTANTE</th>
+                        <th>NOME DO REPRESENTANTE</th>
+                        <th>EMPRESA</th>
                         <th>AÇÕES</th>
                     </tr>
                 </thead>
@@ -103,6 +106,10 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
                                     {representanteSelecionado?.id === representante.id && (
                                         <Acoes
                                             onFechar={() => setRepresentanteSelecionado(null)}
+                                            onEditar={() => {
+                                                setRepresentanteEmEdicao(representante);
+                                                setRepresentanteSelecionado(null);
+                                            }}
                                         />
                                     )}
                                 </div>
@@ -153,6 +160,14 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
                 </div>
             </div>
 
+            {representanteEmEdicao && (
+                <Cadastro
+                    tipo="representante"
+                    modo="editar"
+                    dados={representanteEmEdicao}
+                    onFechar={() => setRepresentanteEmEdicao(null)}
+                />
+            )}
 
         </>
     );

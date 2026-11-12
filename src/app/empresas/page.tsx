@@ -7,10 +7,10 @@ import { useState } from "react";
 
 const ListagemEmpresa = () => {
     const [pesquisa, setPesquisa] = useState("");
-
+    const [modalCadastroAberto, setModalCadastroAberto] = useState(false);
     return (
         <DefaultLayout>
-            <main id={styles.main}>
+           <main className={styles.main}>
                 <header className={styles.topoDaTela}>
                     <h1 className={styles.titulo}>
                         Listagem de empresas clientes
@@ -27,7 +27,7 @@ const ListagemEmpresa = () => {
                             onChange={(e) => setPesquisa(e.target.value)}
                         />
 
-                        <button className={styles.btnCadastro}>
+                        <button className={styles.btnCadastro} onClick={() => setModalCadastroAberto(true)}>
                             + Cadastrar empresa
                         </button>
                     </div>

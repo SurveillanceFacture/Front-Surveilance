@@ -1,49 +1,60 @@
+
 "use client";
 
-import { usePathname } from "next/navigation";
 import styles from "./acoes.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faTrash, faXmark } from "@fortawesome/free-solid-svg-icons";
+import {
+    faEdit,
+    faTrash,
+    faXmark
+} from "@fortawesome/free-solid-svg-icons";
 
 interface AcoesProps {
     onFechar: () => void;
+    onEditar: () => void;
 }
 
-export default function Acoes({ onFechar }: AcoesProps) {
-    const pathname = usePathname();
+export default function Acoes({ onFechar, onEditar }: AcoesProps) {
 
     return (
         <div className={styles.modal}>
 
-            {pathname.includes("/empresas") && (
-                <>
-                    <button className={styles.btnAcoes}>
-                        Editar <FontAwesomeIcon icon={faEdit} size="1x" color="var(--cor-principal)"/>
-                    </button>
-
-                    <button className={styles.btnAcoes}>
-                        Inativar <FontAwesomeIcon icon={faTrash} size="1x" color="var(--cor-principal)"/>
-                    </button>
-                </>
-            )}
-
-            {pathname.includes("/representantes") && (
-                <>
-                    <button className={styles.btnAcoes}>
-                        Editar <FontAwesomeIcon icon={faEdit} size="1x" color="var(--cor-principal)"/>
-                    </button>
-
-                    <button className={styles.btnAcoes}>
-                        Inativar <FontAwesomeIcon icon={faTrash} size="1x" color="var(--cor-principal)"/>
-                    </button>
-                </>
-            )}
+            <button
+                type="button"
+                className={styles.btnAcoes}
+                onClick={onEditar}
+            >
+                Editar
+                <FontAwesomeIcon
+                    icon={faEdit}
+                    size="1x"
+                    color="var(--cor-principal)"
+                />
+            </button>
 
             <button
+                type="button"
+                className={styles.btnAcoes}
+            >
+                Inativar
+                <FontAwesomeIcon
+                    icon={faTrash}
+                    size="1x"
+                    color="var(--cor-principal)"
+                />
+            </button>
+
+            <button
+                type="button"
                 className={styles.btnAcoes}
                 onClick={onFechar}
             >
-                Fechar <FontAwesomeIcon icon={faXmark} size="1x" color="var(--cor-secundaria)"/>
+                Fechar
+                <FontAwesomeIcon
+                    icon={faXmark}
+                    size="1x"
+                    color="var(--cor-secundaria)"
+                />
             </button>
 
         </div>

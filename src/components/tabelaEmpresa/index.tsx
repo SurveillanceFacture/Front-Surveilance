@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useState } from "react";
 import Acoes from "../modals/acoes/acoes";
+import Cadastro from "../modals/cadastro";
 
 interface TabelaEmpresaProps {
     pesquisa: string;
@@ -62,6 +63,7 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
     }, [pesquisa]);
 
     const [empresaSelecionada, setEmpresaSelecionada] = useState<typeof empresas[number] | null>(null);
+    const [empresaEmEdicao, setEmpresaEmEdicao] = useState<typeof empresas[number] | null>(null);
 
     return (
         <>
@@ -105,6 +107,10 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                                     {empresaSelecionada?.cnpj === empresa.cnpj && (
                                         <Acoes
                                             onFechar={() => setEmpresaSelecionada(null)}
+                                            onEditar={() => {
+                                                setEmpresaEmEdicao(empresa);
+                                                setEmpresaSelecionada(null);
+                                            }}
                                         />
                                     )}
                                 </div>
@@ -155,7 +161,14 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                 </div>
             </div>
 
-
+            {empresaEmEdicao && (
+                <Cadastro
+                    tipo="empresa"
+                    modo="editar"
+                    dados={empresaEmEdicao}
+                    onFechar={() => setEmpresaEmEdicao(null)}
+                />
+            )}
         </>
     );
 }

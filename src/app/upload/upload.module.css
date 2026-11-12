@@ -1,7 +1,7 @@
 
-#main {
+.main {
     background-color: var(--cor-terciariaBege);
-    padding: 2rem;
+    padding: 1.5rem 1.5rem 2rem;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -22,6 +22,7 @@
     color: var(--cor-principal);
     font-size: 2rem;
     font-weight: 700;
+    margin: 0 0 0.5rem;
 }
 
 .subtitulo {
@@ -69,12 +70,14 @@
     font-size: 1.1rem;
     color: var(--cor-principal);
     font-weight: 700;
+    margin: 0;
 }
 
 .subtituloInfo {
     font-size: 0.9rem;
     font-weight: 500;
     color: #414945;
+    margin: 0;
 }
 
 .selecaoTipologia {
@@ -96,6 +99,7 @@
     font-size: 0.9rem;
     font-weight: 700;
     color: var(--cor-principal);
+    margin: 0;
 }
 
 .numeroindicativo {
@@ -123,7 +127,7 @@
 .botaoSelecionado {
     background-color: var(--cor-terciariaBege);
     color: var(--cor-principal);
-    border: none;
+    border: 1px solid transparent;
     border-radius: 8px;
     font-size: 0.8rem;
     display: flex;
@@ -138,10 +142,24 @@
 .botaoSelecionado {
     background-color: var(--cor-principal);
     color: var(--cor-terciariaDourada);
+    border-color: var(--cor-principal);
 }
 
 .botaoTipologia:hover {
     background-color: #e5e1d3;
+    border-color: var(--cor-principal);
+}
+
+.tipologiaEscolhida {
+    width: 100%;
+    margin: -0.5rem 0 0;
+    font-size: 0.85rem;
+    color: #414945;
+    font-weight: 600;
+}
+
+.tipologiaEscolhida strong {
+    color: var(--cor-principal);
 }
 
 .upload {
@@ -161,8 +179,115 @@
     cursor: pointer;
 }
 
+.upload span {
+    color: var(--cor-principal);
+    font-weight: 700;
+}
+
+.upload p {
+    font-size: 0.85rem;
+    color: #717975;
+    margin: 0;
+}
+
+/* Área de upload durante o arraste */
+.arrastando {
+    background-color: #f1efe3;
+    border: 2px dashed var(--cor-principal);
+}
+
+/* Mensagem de erro */
+.mensagemErro {
+    width: 100%;
+    padding: 12px 16px;
+    background-color: #fde3e3;
+    color: #b0243f;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    box-sizing: border-box;
+}
+
+/* Lista de arquivos */
+.listaArquivos {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.listaArquivos h3 {
+    color: var(--cor-principal);
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* Arquivo selecionado */
+.arquivoSelecionado {
+    width: 100%;
+    padding: 16px;
+    background-color: #f1efe3;
+    border: 1px solid #d0cdbf;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+}
+
+.informacoesArquivo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--cor-principal);
+}
+
+.informacoesArquivo > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.informacoesArquivo strong {
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.informacoesArquivo span {
+    font-size: 0.8rem;
+    color: #717975;
+}
+
+/* Botão remover */
+.botaoRemover {
+    background-color: transparent;
+    border: none;
+    color: #b0243f;
+    padding: 8px;
+    cursor: pointer;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.botaoRemover:hover {
+    background-color: #fde3e3;
+}
+
+/* Mensagem de sucesso */
+.mensagemSucesso {
+    width: 100%;
+    padding: 12px 16px;
+    background-color: #e0efe6;
+    color: var(--cor-principal);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    box-sizing: border-box;
+}
+
 @media (max-width: 768px) {
-    #main {
+    .main {
         padding: 1rem;
     }
 

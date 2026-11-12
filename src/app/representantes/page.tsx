@@ -6,19 +6,19 @@ import { useState } from "react";
 
 const ListagemRepresentante = () => {
     const [pesquisa, setPesquisa] = useState("");
-
+    const [modalCadastroAberto, setModalCadastroAberto] = useState(false);
     return (
         <DefaultLayout>
-            <main id={styles.main}>
+            <main className={styles.main}>
                 <header className={styles.topoDaTela}>
                     <h1 className={styles.titulo}>
-                        Listagem de Representantes das Empresas
+                        Listagem de representantes das empresas
                     </h1>
                 </header>
 
                 <div className={styles.espacoDaTabela}>
                     <div className={styles.pesquisaCadastro}>
-                         <input
+                        <input
                             type="search"
                             className={styles.inputPesquisa}
                             placeholder="Pesquisa de representante"
@@ -26,7 +26,7 @@ const ListagemRepresentante = () => {
                             onChange={(e) => setPesquisa(e.target.value)}
                         />
 
-                        <button className={styles.btnCadastro}>
+                        <button className={styles.btnCadastro} onClick={() => setModalCadastroAberto(true)}>
                             + Cadastrar representante
                         </button>
                     </div>
@@ -34,7 +34,7 @@ const ListagemRepresentante = () => {
                     <TabelaRepresentantes pesquisa={pesquisa} />
                 </div>
             </main>
-         </DefaultLayout>
+        </DefaultLayout>
     );
 };
 
