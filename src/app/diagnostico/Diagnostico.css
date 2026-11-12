@@ -1,0 +1,171 @@
+.dg {
+    background-color: #fdfbf0;
+    padding-bottom: 2rem;
+    color: #1f2a26;
+}
+
+.dg-titulo {
+    font-family: "Merriweather", "Georgia", serif;
+    font-weight: 700;
+    font-size: 2rem;
+    color: #0f3d2e;
+}
+
+.dg-subtitulo {
+    font-size: 0.8rem;
+    color: #4a4a4a;
+}
+
+.dg-painel {
+    background-color: #fdfcf3;
+    border: 1px solid #d0cdbf;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 2px 8px rgba(15, 61, 46, 0.06);
+}
+
+.dg-resumo {
+    font-size: 0.75rem;
+    color: #4a4a4a;
+}
+
+.dg-risco {
+    background-color: #fde0e0;
+    color: #8c1a2d;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.dg-card {
+    background-color: #ffffff;
+    border: 1px solid #d0cdbf;
+    border-left-width: 4px;
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    box-shadow: 0 2px 8px rgba(15, 61, 46, 0.06);
+}
+
+.dg-card-critico {
+    border-left-color: #b0243f;
+}
+
+.dg-card-aviso {
+    border-left-color: #c9831a;
+}
+
+.dg-card-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.dg-card-critico .dg-card-titulo {
+    color: #b0243f;
+}
+
+.dg-card-aviso .dg-card-titulo {
+    color: #a86a10;
+}
+
+.dg-ponto {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: currentColor;
+    display: inline-block;
+}
+
+.dg-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.dg-card-critico .dg-badge {
+    background-color: #fde0e0;
+    color: #8c1a2d;
+}
+
+.dg-card-aviso .dg-badge {
+    background-color: #fbebc8;
+    color: #7a4d08;
+}
+
+.dg-ref {
+    font-family: "Geist Mono", "Consolas", monospace;
+    font-size: 0.72rem;
+    color: #4a4a4a;
+}
+
+.dg-desc {
+    max-width: 70ch;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+}
+
+.dg-desc code {
+    font-family: "Geist Mono", "Consolas", monospace;
+    font-size: 0.75rem;
+    background-color: #e4ece6;
+    color: #0f3d2e;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.dg-btn {
+    font-size: 0.8rem;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+}
+
+.dg-btn-primario {
+    background-color: #0f3d2e;
+    border: 1px solid #0f3d2e;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.dg-btn-primario:hover {
+    background-color: #0a2c20;
+    border-color: #0a2c20;
+    color: #ffffff;
+}
+
+.dg-btn-secundario {
+    background-color: #ffffff;
+    border: 1px solid #d0cdbf;
+    color: #1f2a26;
+}
+
+.dg-btn-secundario:hover {
+    border-color: #0f3d2e;
+    color: #0f3d2e;
+    background-color: #ffffff;
+}
+
+.dg-btn-confirmar {
+    background-color: transparent;
+    border: 1px solid transparent;
+    color: #1f2a26;
+    padding-left: 0;
+}
+
+.dg-btn-confirmar:hover {
+    color: #0f3d2e;
+    background-color: transparent;
+}
+
+.dg-rodape {
+    margin-top: 1.5rem;
+    font-size: 0.75rem;
+    color: #5a5a5a;
+}
