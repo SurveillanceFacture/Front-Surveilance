@@ -1,0 +1,186 @@
+.fundoModal {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    z-index: 1000;
+}
+
+.modal {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background-color: var(--cor-terciariaBege);
+    border-radius: 12px;
+    padding: 22px 36px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cor-principal) var(--cor-terciariaBege);
+}
+
+.areaFoto {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.foto {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.btnEditar {
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #222;
+    cursor: pointer;
+}
+
+.btnEditar svg {
+    color: var(--cor-principal);
+    font-size: 18px;
+}
+
+.formulario {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.campo {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.campo label {
+    color: #222;
+    font-size: 14px;
+}
+
+.inputContainer {
+    width: 100%;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    background-color: #f5f3e8;
+    border: 1px solid #bcbab0;
+    border-radius: 9px;
+}
+
+.inputContainer>svg {
+    color: #737d7b;
+    font-size: 14px;
+}
+
+.inputContainer input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #333;
+    font-size: 13px;
+}
+
+.inputContainer input::placeholder {
+    color: #777;
+}
+
+.btnOlho {
+    border: none;
+    background: transparent;
+    color: #737d7b;
+    cursor: pointer;
+}
+
+.btnSalvar {
+    align-self: center;
+    width: 180px;
+    height: 36px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 9px;
+    background-color: var(--cor-principal);
+    color: white;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.btnSalvar:hover {
+    opacity: 0.9;
+}
+
+.btnFechar {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    border: none;
+    background: transparent;
+    font-size: 26px;
+    cursor: pointer;
+    z-index: 2;
+}
+
+
+.btnRemover {
+    border: none;
+    background: transparent;
+    color: #8e1b33;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.fotoSemImagem {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: #0f3b2a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 60px;
+}
+
+
+.acoesFoto {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+@media (max-width: 550px) {
+    .modal {
+        padding: 22px 20px;
+    }
+
+    .foto {
+        width: 120px;
+        height: 120px;
+    }
+}

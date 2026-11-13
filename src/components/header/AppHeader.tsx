@@ -1,19 +1,10 @@
+"use client";
+import { useUser } from "@/contexts/UserContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBell } from "@fortawesome/free-regular-svg-icons";
 
 type AppHeaderProps = {
-    user?: {
-        name: string;
-        role: string;
-        avatarUrl?: string;
-    } | null;
     hasNotifications?: boolean;
-};
-
-const defaultUser = {
-    name: "dudu bernal",
-    role: "aluno",
-    avatarUrl: undefined as string | undefined,
 };
 
 function getInitial(name: string) {
@@ -21,10 +12,10 @@ function getInitial(name: string) {
 }
 
 export default function AppHeader({
-                                      user = defaultUser,
-                                      hasNotifications = true,
-                                  }: AppHeaderProps) {
-    const current = user ?? defaultUser;
+    hasNotifications = true,
+}: AppHeaderProps) {
+
+    const { user: current } = useUser();
 
     return (
         <header
@@ -36,7 +27,7 @@ export default function AppHeader({
                 marginBottom: 24,
                 backgroundColor: "var(--cor-terciariaBege)",
                 width: "100%",
-                padding: "1%"
+                padding: " 1% 2% 1% 1%"
             }}
         >
             <button
@@ -53,6 +44,7 @@ export default function AppHeader({
                 }}
             >
                 <FontAwesomeIcon icon={faBell} />
+
                 {hasNotifications && (
                     <span
                         style={{
@@ -68,9 +60,19 @@ export default function AppHeader({
                 )}
             </button>
 
-            <div style={{ width: 1, height: 28, background: "#c9c9c0" }} />
+            <div
+                style={{
+                    width: 1,
+                    height: 28,
+                    background: "#c9c9c0"
+                }}
+            />
 
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10
+            }}>
                 {current.avatarUrl ? (
                     <img
                         src={current.avatarUrl}
@@ -101,11 +103,24 @@ export default function AppHeader({
                     </div>
                 )}
 
-                <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "#1a1a1a" }}>
+                <div style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    lineHeight: 1.2
+                }}>
+                    <span style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: "#1a1a1a"
+                    }}>
                         {current.name}
                     </span>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: "#555" }}>
+
+                    <span style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: "#555"
+                    }}>
                         {current.role}
                     </span>
                 </div>

@@ -20,6 +20,8 @@ html,
 body {
   min-height: 100%;
   background-color: #FCFAED;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cor-principal) var(--cor-terciariaBege);
 }
 
 body {
@@ -28,6 +30,6 @@ body {
 }
 
 #__next,
-body > div {
+body>div {
   min-height: inherit;
 }

@@ -9,13 +9,17 @@ import Sidebar from "./Sidebar";
 import SidebarSection from "./SidebarSection";
 import SidebarItem from "./SidebarItem";
 
+interface AppSidebarProps {
+    onAbrirConta: () => void;
+}
+
 const lojas = [
     { id: 1, nome: "Loja 1" },
     { id: 2, nome: "Loja 2" },
     { id: 3, nome: "Loja 3" },
 ]
 
-export default function AppSidebar() {
+export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
     const [open, setOpen] = useState(false);
     const lojasVisiveis = lojas;
 
@@ -59,7 +63,7 @@ export default function AppSidebar() {
             </SidebarSection>
 
             <SidebarSection title="Usuário">
-                <SidebarItem label="Conta" href="/conta" icon={faIdBadge} />
+                <SidebarItem label="Conta" onClick={onAbrirConta} icon={faIdBadge} />
             </SidebarSection>
         </Sidebar>
     );
