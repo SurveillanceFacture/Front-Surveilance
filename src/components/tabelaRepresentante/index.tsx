@@ -1,21 +1,24 @@
-"use client"
+
+"use client";
+
 import styles from "./tabela.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useState } from "react";
 import Acoes from "../modals/acoes/acoes";
 import Cadastro from "../modals/cadastro";
+import Notificacao from "../notificacao/notificacao";
+
 
 interface TabelaRepresentanteProps {
     pesquisa: string;
 }
 
+export default function TabelaRepresentantes({
+    pesquisa
+}: TabelaRepresentanteProps) {
 
-
-
-export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentanteProps) {
-
-    const [representantes, setRepresentate] = useState([
+    const [representantes, setRepresentantes] = useState([
         { id: "12345675", nome: "Léo Stronda", empresa: "Bom Preco", ativo: true },
         { id: "12345621", nome: "Thiago Alcantara", empresa: "Santa Clara", ativo: true },
         { id: "12345234", nome: "Albert Eistein", empresa: "M&M", ativo: true },
@@ -23,37 +26,35 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
         { id: "12321331", nome: "Cristiano Ronaldo", empresa: "Empório Lusitano", ativo: true },
         { id: "12141425", nome: "Lionel Messi", empresa: "Rincón Argentino", ativo: true },
         { id: "12414415", nome: "Samanta Nascimento", empresa: "SENAI", ativo: true },
-        { id: "12321345", nome: "Osmar Stabile", empresa: "Corinthians", ativo: true },
+        { id: "12321346", nome: "Osmar Stabile", empresa: "Corinthians", ativo: true },
         { id: "13315013", nome: "Roberto de Oliveira", empresa: "Boa resenha", ativo: true },
         { id: "99999999", nome: "Roberto da silva", empresa: "Bem barato", ativo: true },
     ]);
 
-
-    const representantesFiltradas = representantes.filter((representante) => {
+    const representantesFiltrados = representantes.filter((representante) => {
         const termo = pesquisa.toLowerCase().trim();
 
         return (
             representante.ativo &&
             (
                 representante.id.includes(termo) ||
-                representante.nome.toLocaleLowerCase().includes(termo) ||
-                representante.empresa.toLocaleLowerCase().includes(termo)
+                representante.nome.toLowerCase().includes(termo) ||
+                representante.empresa.toLowerCase().includes(termo)
             )
         );
     });
-
 
     const [paginaAtual, setPaginaAtual] = useState(1);
 
     const itensPorPagina = 7;
 
     const totalPaginas = Math.ceil(
-        representantesFiltradas.length / itensPorPagina
+        representantesFiltrados.length / itensPorPagina
     );
 
     const indiceInicial = (paginaAtual - 1) * itensPorPagina;
 
-    const representantesPaginados = representantesFiltradas.slice(
+    const representantesPaginados = representantesFiltrados.slice(
         indiceInicial,
         indiceInicial + itensPorPagina
     );
@@ -68,8 +69,41 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
         setPaginaAtual(1);
     }, [pesquisa]);
 
-    const [representanteSelecionado, setRepresentanteSelecionado] = useState<typeof representantes[number] | null>(null);
-    const [representanteEmEdicao, setRepresentanteEmEdicao] = useState<typeof representantes[number] | null>(null);
+    const [representanteSelecionado, setRepresentanteSelecionado] =
+        useState<typeof representantes[number] | null>(null);
+
+    const [representanteEmEdicao, setRepresentanteEmEdicao] =
+        useState<typeof representantes[number] | null>(null);
+
+    const [notificacao, setNotificacao] = useState<{
+        titulo: string;
+        mensagem: string;
+    } | null>(null);
+
+    function inativarRepresentante(
+        representante: typeof representantes[number]
+    ) {
+        const confirmar = window.confirm(
+            `Deseja realmente inativar o representante ${representante.nome}?`
+        );
+
+        if (!confirmar) return;
+
+        setRepresentantes((atual) =>
+            atual.map((item) =>
+                item.id === representante.id
+                    ? { ...item, ativo: false }
+                    : item
+            )
+        );
+
+        setRepresentanteSelecionado(null);
+
+        setNotificacao({
+            titulo: "Sucesso",
+            mensagem: `O representante ${representante.nome} foi inativado com sucesso!`,
+        });
+    }
 
     return (
         <>
@@ -96,7 +130,7 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
                                         type="button"
                                         className={styles.botaoAcao}
                                         aria-label={`Configurar ${representante.nome}`}
-                                        title="Configurar empresa"
+                                        title="Configurar representante"
                                         onClick={() =>
                                             setRepresentanteSelecionado(
                                                 representanteSelecionado?.id === representante.id
@@ -106,36 +140,27 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
                                         }
                                     >
                                         <span className={styles.spanAcoes}>
-                                            <FontAwesomeIcon icon={faSliders} size="1x" />
+                                            <FontAwesomeIcon
+                                                icon={faSliders}
+                                                size="1x"
+                                            />
                                         </span>
                                     </button>
 
                                     {representanteSelecionado?.id === representante.id && (
                                         <Acoes
-                                            onFechar={() => setRepresentanteSelecionado(null)}
+                                            onFechar={() =>
+                                                setRepresentanteSelecionado(null)
+                                            }
 
                                             onEditar={() => {
                                                 setRepresentanteEmEdicao(representante);
                                                 setRepresentanteSelecionado(null);
                                             }}
 
-                                            onInativar={() => {
-                                                const confirmar = window.confirm(
-                                                    `Deseja realmente inativar a empresa ${representante.nome}?`
-                                                );
-
-                                                if (confirmar) {
-                                                    setRepresentate((atual) =>
-                                                        atual.map((item) =>
-                                                            item.id === representante.id
-                                                                ? { ...item, ativo: false }
-                                                                : item
-                                                        )
-                                                    );
-
-                                                    setRepresentanteSelecionado(null);
-                                                }
-                                            }}
+                                            onInativar={() =>
+                                                inativarRepresentante(representante)
+                                            }
                                         />
                                     )}
                                 </div>
@@ -147,9 +172,14 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
 
             <div className={styles.paginacao}>
                 <span>
-                    Mostrando {representantes.length === 0 ? 0 : indiceInicial + 1}
-                    {" "}até {Math.min(indiceInicial + itensPorPagina, representantes.length)}
-                    {" "}de {representantes.length} empresas
+                    Mostrando{" "}
+                    {representantesFiltrados.length === 0 ? 0 : indiceInicial + 1}
+                    {" "}até{" "}
+                    {Math.min(
+                        indiceInicial + itensPorPagina,
+                        representantesFiltrados.length
+                    )}
+                    {" "}de {representantesFiltrados.length} representantes
                 </span>
 
                 <div className={styles.navegacao}>
@@ -179,7 +209,10 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
 
                     <button
                         onClick={() => mudarPagina(paginaAtual + 1)}
-                        disabled={paginaAtual === totalPaginas || totalPaginas === 0}
+                        disabled={
+                            paginaAtual === totalPaginas ||
+                            totalPaginas === 0
+                        }
                     >
                         Próxima
                     </button>
@@ -195,6 +228,14 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
                 />
             )}
 
+            {notificacao && (
+                <Notificacao
+                    titulo={notificacao.titulo}
+                    mensagem={notificacao.mensagem}
+                    duracao={6000}
+                    onFechar={() => setNotificacao(null)}
+                />
+            )}
         </>
     );
 }

@@ -1,13 +1,7 @@
-
 "use client";
-
 import styles from "./acoes.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-    faEdit,
-    faTrash,
-    faXmark
-} from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faTrash, faXmark} from "@fortawesome/free-solid-svg-icons";
 
 interface AcoesProps {
     onFechar: () => void;
