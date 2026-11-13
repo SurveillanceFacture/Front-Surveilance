@@ -3,6 +3,7 @@ import TabelaEmpresa from "@/components/tabelaEmpresa";
 import styles from "./empresa.module.css";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import { useState } from "react";
+import Cadastro from "@/components/modals/cadastro";
 
 
 const ListagemEmpresa = () => {
@@ -10,7 +11,7 @@ const ListagemEmpresa = () => {
     const [modalCadastroAberto, setModalCadastroAberto] = useState(false);
     return (
         <DefaultLayout>
-           <main className={styles.main}>
+            <main className={styles.main}>
                 <header className={styles.topoDaTela}>
                     <h1 className={styles.titulo}>
                         Listagem de empresas clientes
@@ -35,6 +36,13 @@ const ListagemEmpresa = () => {
                     <TabelaEmpresa pesquisa={pesquisa} />
                 </div>
             </main>
+            {modalCadastroAberto && (
+                <Cadastro
+                    tipo="empresa"
+                    modo="cadastrar"
+                    onFechar={() => setModalCadastroAberto(false)}
+                />
+            )}
         </DefaultLayout>
     );
 };

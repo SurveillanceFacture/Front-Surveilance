@@ -11,27 +11,34 @@ interface TabelaRepresentanteProps {
 }
 
 
-const representantes = [
-    { id: "123455", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123453", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123452", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123458", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123477", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123464", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123443", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123413", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-    { id: "123457", nome: "Roberto da Silva", empresa: "Boa noite Cinderela" },
-];
+
 
 export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentanteProps) {
+
+    const [representantes, setRepresentate] = useState([
+        { id: "12345675", nome: "Léo Stronda", empresa: "Bom Preco", ativo: true },
+        { id: "12345621", nome: "Thiago Alcantara", empresa: "Santa Clara", ativo: true },
+        { id: "12345234", nome: "Albert Eistein", empresa: "M&M", ativo: true },
+        { id: "12321345", nome: "Péricles", empresa: "Até que durou", ativo: true },
+        { id: "12321331", nome: "Cristiano Ronaldo", empresa: "Empório Lusitano", ativo: true },
+        { id: "12141425", nome: "Lionel Messi", empresa: "Rincón Argentino", ativo: true },
+        { id: "12414415", nome: "Samanta Nascimento", empresa: "SENAI", ativo: true },
+        { id: "12321345", nome: "Osmar Stabile", empresa: "Corinthians", ativo: true },
+        { id: "13315013", nome: "Roberto de Oliveira", empresa: "Boa resenha", ativo: true },
+        { id: "99999999", nome: "Roberto da silva", empresa: "Bem barato", ativo: true },
+    ]);
+
 
     const representantesFiltradas = representantes.filter((representante) => {
         const termo = pesquisa.toLowerCase().trim();
 
         return (
-            representante.id.toLocaleLowerCase().includes(termo) ||
-            representante.nome.toLocaleLowerCase().includes(termo) ||
-            representante.empresa.toLocaleLowerCase().includes(termo)
+            representante.ativo &&
+            (
+                representante.id.includes(termo) ||
+                representante.nome.toLocaleLowerCase().includes(termo) ||
+                representante.empresa.toLocaleLowerCase().includes(termo)
+            )
         );
     });
 
@@ -63,7 +70,7 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
 
     const [representanteSelecionado, setRepresentanteSelecionado] = useState<typeof representantes[number] | null>(null);
     const [representanteEmEdicao, setRepresentanteEmEdicao] = useState<typeof representantes[number] | null>(null);
-    
+
     return (
         <>
             <table className={styles.tabela}>
@@ -78,7 +85,7 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
 
                 <tbody>
                     {representantesPaginados.map((representante) => (
-                        <tr key={Number(representante.id)}>
+                        <tr key={representante.id}>
                             <td>{representante.id}</td>
                             <td>{representante.nome}</td>
                             <td>{representante.empresa}</td>
@@ -106,9 +113,28 @@ export default function TabelaRepresentantes({ pesquisa }: TabelaRepresentantePr
                                     {representanteSelecionado?.id === representante.id && (
                                         <Acoes
                                             onFechar={() => setRepresentanteSelecionado(null)}
+
                                             onEditar={() => {
                                                 setRepresentanteEmEdicao(representante);
                                                 setRepresentanteSelecionado(null);
+                                            }}
+
+                                            onInativar={() => {
+                                                const confirmar = window.confirm(
+                                                    `Deseja realmente inativar a empresa ${representante.nome}?`
+                                                );
+
+                                                if (confirmar) {
+                                                    setRepresentate((atual) =>
+                                                        atual.map((item) =>
+                                                            item.id === representante.id
+                                                                ? { ...item, ativo: false }
+                                                                : item
+                                                        )
+                                                    );
+
+                                                    setRepresentanteSelecionado(null);
+                                                }
                                             }}
                                         />
                                     )}

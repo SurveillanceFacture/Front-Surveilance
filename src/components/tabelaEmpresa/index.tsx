@@ -10,27 +10,25 @@ interface TabelaEmpresaProps {
     pesquisa: string;
 }
 
-const empresas = [
-    { cnpj: "00.000.000/0000-01", nome: "Empresa 01", tipo: "Matriz" },
-    { cnpj: "00.000.000/0000-02", nome: "Empresa 02", tipo: "Filial" },
-    { cnpj: "00.000.000/0000-03", nome: "Empresa 03", tipo: "Matriz" },
-    { cnpj: "00.000.000/0000-04", nome: "Empresa 04", tipo: "Filial" },
-    { cnpj: "00.000.000/0000-05", nome: "Empresa 05", tipo: "Matriz" },
-    { cnpj: "00.000.000/0000-06", nome: "Empresa 06", tipo: "Filial" },
-    { cnpj: "00.000.000/0000-07", nome: "Empresa 07", tipo: "Matriz" },
-    { cnpj: "00.000.000/0000-08", nome: "Empresa 08", tipo: "Filial" },
-    { cnpj: "00.000.000/0000-09", nome: "Empresa 09", tipo: "Matriz" },
-];
 
 export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
+    const [empresas, setEmpresas] = useState([
+        { cnpj: "00.000.000/0000-01", nome: "Empresa 01", tipo: "Matriz", ativo: true },
+        { cnpj: "00.000.000/0000-02", nome: "Empresa 02", tipo: "Filial", ativo: true },
+        { cnpj: "00.000.000/0000-03", nome: "Empresa 03", tipo: "Matriz", ativo: true },
+        { cnpj: "00.000.000/0000-04", nome: "Empresa 04", tipo: "Filial", ativo: true },
+    ]);
 
     const empresasFiltradas = empresas.filter((empresa) => {
         const termo = pesquisa.toLowerCase().trim();
 
         return (
-            empresa.nome.toLowerCase().includes(termo) ||
-            empresa.cnpj.includes(termo) ||
-            empresa.tipo.toLowerCase().includes(termo)
+            empresa.ativo &&
+            (
+                empresa.nome.toLowerCase().includes(termo) ||
+                empresa.cnpj.includes(termo) ||
+                empresa.tipo.toLowerCase().includes(termo)
+            )
         );
     });
 
@@ -107,9 +105,28 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                                     {empresaSelecionada?.cnpj === empresa.cnpj && (
                                         <Acoes
                                             onFechar={() => setEmpresaSelecionada(null)}
+
                                             onEditar={() => {
                                                 setEmpresaEmEdicao(empresa);
                                                 setEmpresaSelecionada(null);
+                                            }}
+
+                                            onInativar={() => {
+                                                const confirmar = window.confirm(
+                                                    `Deseja realmente inativar a empresa ${empresa.nome}?`
+                                                );
+
+                                                if (confirmar) {
+                                                    setEmpresas((atual) =>
+                                                        atual.map((item) =>
+                                                            item.cnpj === empresa.cnpj
+                                                                ? { ...item, ativo: false }
+                                                                : item
+                                                        )
+                                                    );
+
+                                                    setEmpresaSelecionada(null);
+                                                }
                                             }}
                                         />
                                     )}

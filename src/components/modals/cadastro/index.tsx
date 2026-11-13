@@ -67,12 +67,7 @@ export default function Cadastro({ tipo, modo, dados, onFechar}: CadastroProps) 
                                 placeholder="Digite o nome"
                             />
 
-                            <label>ID do representante</label>
-                            <input
-                                type="text"
-                                defaultValue={dados?.id ?? ""}
-                                placeholder="Digite o ID"
-                            />
+                          
 
                             <label>Empresa</label>
                             <input

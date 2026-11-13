@@ -3,6 +3,7 @@ import TabelaRepresentantes from "@/components/tabelaRepresentante";
 import styles from "./representante.module.css";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import { useState } from "react";
+import Cadastro from "@/components/modals/cadastro";
 
 const ListagemRepresentante = () => {
     const [pesquisa, setPesquisa] = useState("");
@@ -34,6 +35,13 @@ const ListagemRepresentante = () => {
                     <TabelaRepresentantes pesquisa={pesquisa} />
                 </div>
             </main>
+            {modalCadastroAberto && (
+                <Cadastro
+                    tipo="representante"
+                    modo="cadastrar"
+                    onFechar={() => setModalCadastroAberto(false)}
+                />
+            )}
         </DefaultLayout>
     );
 };

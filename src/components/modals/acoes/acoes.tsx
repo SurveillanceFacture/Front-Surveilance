@@ -12,9 +12,10 @@ import {
 interface AcoesProps {
     onFechar: () => void;
     onEditar: () => void;
+    onInativar: () => void;
 }
 
-export default function Acoes({ onFechar, onEditar }: AcoesProps) {
+export default function Acoes({ onFechar, onEditar, onInativar }: AcoesProps) {
 
     return (
         <div className={styles.modal}>
@@ -35,6 +36,7 @@ export default function Acoes({ onFechar, onEditar }: AcoesProps) {
             <button
                 type="button"
                 className={styles.btnAcoes}
+                onClick={onInativar}
             >
                 Inativar
                 <FontAwesomeIcon
