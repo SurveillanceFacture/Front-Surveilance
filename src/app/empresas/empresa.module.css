@@ -5,7 +5,7 @@
     flex-direction: column;
     gap: 1.5rem;
     width: 100%;
-    min-height: 100%;
+    min-height: 100vh;
     box-sizing: border-box;
 }
 
@@ -37,6 +37,7 @@
     flex-direction: column;
     gap: 1.5rem;
     box-sizing: border-box;
+    overflow-x: auto;
 }
 
 .pesquisaCadastro {

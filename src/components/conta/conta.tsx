@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import styles from "./conta.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEdit, faBuilding, faKey, faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
+import { faEdit, faBuilding, faKey, faEye, faEyeSlash, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { useUser } from "@/contexts/UserContext";
 import Notificacao from "../notificacao/notificacao";
 
@@ -122,7 +122,7 @@ export default function Conta({ onFechar }: ContaProps) {
                                 onClick={() => inputFoto.current?.click()}
                             >
                                 Editar foto
-                                <FontAwesomeIcon icon={faEdit} />
+                                <FontAwesomeIcon icon={faEdit} size="1x" />
                             </button>
 
                             {user.avatarUrl && (
@@ -132,6 +132,7 @@ export default function Conta({ onFechar }: ContaProps) {
                                     onClick={removerFoto}
                                 >
                                     Remover foto
+                                    <FontAwesomeIcon icon={faTrash} size="1x" />
                                 </button>
                             )}
                         </div>

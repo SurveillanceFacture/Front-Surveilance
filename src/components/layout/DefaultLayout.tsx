@@ -4,7 +4,7 @@ import AppSidebar from "@/components/sidebar/AppSidebar";
 import AppHeader from "@/components/header/AppHeader";
 import { UserProvider } from "@/contexts/UserContext";
 import Conta from "../conta/conta";
-
+import styles from "./DefaultLayout.module.css"
 
 type PageShellProps = {
     children: ReactNode;
@@ -18,12 +18,7 @@ export default function DefaultLayout({ children }: PageShellProps) {
                 <AppSidebar  onAbrirConta={() => setContaAberta(true)}/>
 
                 <div
-                    style={{
-                        marginLeft: 240,
-                        minWidth: 0,
-                        minHeight: "100vh",
-                        backgroundColor: "#fdfbf0",
-                    }}
+                    className={styles.conteudoPrincipal}
                 >
                     <AppHeader />
 

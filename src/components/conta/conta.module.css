@@ -41,21 +41,10 @@
     object-fit: cover;
 }
 
-.btnEditar {
-    border: none;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-size: 14px;
-    color: #222;
-    cursor: pointer;
-}
 
 .btnEditar svg {
     color: var(--cor-principal);
-    font-size: 18px;
+    font-size: 15px;
 }
 
 .formulario {
@@ -144,13 +133,27 @@
     z-index: 2;
 }
 
+.btnEditar {
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 15px;
+    color: #222;
+    cursor: pointer;
+    height: 50%;
+}
+
 
 .btnRemover {
     border: none;
     background: transparent;
     color: #8e1b33;
-    font-size: 13px;
+    font-size: 15px;
     cursor: pointer;
+    height: 50%;
 }
 
 .fotoSemImagem {
