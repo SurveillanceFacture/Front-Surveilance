@@ -1,6 +1,4 @@
-
 "use client";
-
 import styles from "./tabela.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
@@ -31,18 +29,17 @@ export default function TabelaRepresentantes({
         { id: "99999999", nome: "Roberto da silva", empresa: "Bem barato", ativo: true },
     ]);
 
-    const representantesFiltrados = representantes.filter((representante) => {
-        const termo = pesquisa.toLowerCase().trim();
+    const representantesFiltrados = representantes
+        .filter((representante) => {
+            const termo = pesquisa.toLowerCase().trim();
 
-        return (
-            representante.ativo &&
-            (
+            return (
                 representante.id.includes(termo) ||
                 representante.nome.toLowerCase().includes(termo) ||
                 representante.empresa.toLowerCase().includes(termo)
-            )
-        );
-    });
+            );
+        })
+        .sort((a, b) => Number(b.ativo) - Number(a.ativo));
 
     const [paginaAtual, setPaginaAtual] = useState(1);
 
@@ -105,6 +102,31 @@ export default function TabelaRepresentantes({
         });
     }
 
+    function reativarRepresentante(
+        representante: typeof representantes[number]
+    ) {
+        const confirmar = window.confirm(
+            `Deseja realmente reativar o representante ${representante.nome}?`
+        );
+
+        if (!confirmar) return;
+
+        setRepresentantes((atual) =>
+            atual.map((item) =>
+                item.id === representante.id
+                    ? { ...item, ativo: true }
+                    : item
+            )
+        );
+
+        setRepresentanteSelecionado(null);
+
+        setNotificacao({
+            titulo: "Sucesso",
+            mensagem: `O representante ${representante.nome} foi reativado com sucesso!`,
+        });
+    }
+
     return (
         <>
             <table className={styles.tabela}>
@@ -119,7 +141,10 @@ export default function TabelaRepresentantes({
 
                 <tbody>
                     {representantesPaginados.map((representante) => (
-                        <tr key={representante.id}>
+                        <tr
+                            key={representante.id}
+                            className={!representante.ativo ? styles.inativado : ""}
+                        >
                             <td>{representante.id}</td>
                             <td>{representante.nome}</td>
                             <td>{representante.empresa}</td>
@@ -148,20 +173,23 @@ export default function TabelaRepresentantes({
                                     </button>
 
                                     {representanteSelecionado?.id === representante.id && (
+
                                         <Acoes
-                                            onFechar={() =>
-                                                setRepresentanteSelecionado(null)
-                                            }
+                                            ativo={representante.ativo}
+                                            onFechar={() => setRepresentanteSelecionado(null)}
 
                                             onEditar={() => {
                                                 setRepresentanteEmEdicao(representante);
                                                 setRepresentanteSelecionado(null);
                                             }}
 
-                                            onInativar={() =>
-                                                inativarRepresentante(representante)
-                                            }
+                                            onInativar={() => inativarRepresentante(representante)}
+
+                                            onReativar={() => reativarRepresentante(representante)}
+
+
                                         />
+
                                     )}
                                 </div>
                             </td>

@@ -40,21 +40,19 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
     const [notificacao, setNotificacao] = useState<{
         titulo: string;
         mensagem: string;
-        tipo: "sucesso" | "alerta" | "erro" | "informacao";
     } | null>(null);
 
-    const empresasFiltradas = empresas.filter((empresa) => {
-        const termo = pesquisa.toLowerCase().trim();
+    const empresasFiltradas = empresas
+        .filter((empresa) => {
+            const termo = pesquisa.toLowerCase().trim();
 
-        return (
-            empresa.ativo &&
-            (
-                empresa.nome.toLowerCase().includes(termo) ||
+            return (
                 empresa.cnpj.includes(termo) ||
+                empresa.nome.toLowerCase().includes(termo) ||
                 empresa.tipo.toLowerCase().includes(termo)
-            )
-        );
-    });
+            );
+        })
+        .sort((a, b) => Number(b.ativo) - Number(a.ativo));
 
     const itensPorPagina = 7;
 
@@ -99,8 +97,30 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
         setNotificacao({
             titulo: "Sucesso",
             mensagem: `A empresa ${empresa.nome} foi inativada com sucesso!`,
-            tipo: "sucesso"
         });
+    }
+
+    function reativarEmpresa( empresa: typeof empresas[number]) {
+        const confirmar = window.confirm(
+            `Deseja realmente reativar a empresa ${empresa.nome}?`
+        );
+
+        if (!confirmar) return;
+
+        setEmpresas((atual) =>
+            atual.map((item) =>
+                item.cnpj === empresa.cnpj
+                    ? { ...item, ativo: true }
+                    : item
+            )
+        );
+
+        setEmpresaSelecionada(null);
+
+        setNotificacao({
+            titulo: "Sucesso",
+            mensagem: `A empresa ${empresa.nome} foi reativada com sucesso!`,
+        })
     }
 
     return (
@@ -117,7 +137,10 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
 
                 <tbody>
                     {empresasPaginadas.map((empresa) => (
-                        <tr key={empresa.cnpj}>
+                        <tr
+                            key={empresa.cnpj}
+                            className={!empresa.ativo ? styles.inativado : ""}
+                        >
                             <td>{empresa.cnpj}</td>
                             <td>{empresa.nome}</td>
                             <td>{empresa.tipo}</td>
@@ -146,7 +169,9 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                                     </button>
 
                                     {empresaSelecionada?.cnpj === empresa.cnpj && (
+
                                         <Acoes
+                                            ativo={empresa.ativo}
                                             onFechar={() => setEmpresaSelecionada(null)}
 
                                             onEditar={() => {
@@ -155,7 +180,12 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                                             }}
 
                                             onInativar={() => inativarEmpresa(empresa)}
+
+                                            onReativar={() => reativarEmpresa(empresa)}
+
+                                          
                                         />
+
                                     )}
                                 </div>
                             </td>
