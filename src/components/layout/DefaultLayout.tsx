@@ -5,6 +5,7 @@ import AppHeader from "@/components/header/AppHeader";
 import { UserProvider } from "@/contexts/UserContext";
 import Conta from "../conta/conta";
 import styles from "./DefaultLayout.module.css"
+import AuthGuard from "@/components/auth/AuthGuard";
 
 type PageShellProps = {
     children: ReactNode;
@@ -15,14 +16,16 @@ export default function DefaultLayout({ children }: PageShellProps) {
     return (
         <UserProvider>
             <div style={{ minHeight: "100vh" }}>
-                <AppSidebar  onAbrirConta={() => setContaAberta(true)}/>
+                <AppSidebar onAbrirConta={() => setContaAberta(true)} />
 
                 <div
                     className={styles.conteudoPrincipal}
                 >
                     <AppHeader />
 
-                    {children}
+                    <AuthGuard>
+                        {children}
+                    </AuthGuard>
                 </div>
             </div>
             {contaAberta && (
