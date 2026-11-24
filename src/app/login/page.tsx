@@ -1,6 +1,4 @@
-
 "use client";
-
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import secureLocalStorage from "react-secure-storage";
@@ -41,12 +39,6 @@ const Login = () => {
             router.replace("/painel-executivo");
 
         } catch (error: any) {
-            console.error("Erro completo:", error);
-
-            console.log("Status:", error.response?.status);
-            console.log("Resposta da API:", error.response?.data);
-            console.log("URL:", error.config?.url);
-            console.log("Mensagem:", error.message);
 
             setErro(
                 error.response?.data?.detail ||

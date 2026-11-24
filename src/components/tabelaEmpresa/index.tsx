@@ -13,14 +13,23 @@ import Cadastro from "../modals/cadastro";
 import Notificacao from "../notificacao/notificacao";
 
 import { useEmpresas } from "@/hooks/useEmpresas";
-import type { Empresa } from "@/services/empresaService";
-import { api } from "@/services/api";
+
+import type { IEmpresa } from "@/interfaces/IEmpresa";
+import type { EmpresaRequest } from "@/types/empresa";
+
+import {
+    cadastrarEmpresa,
+    editarEmpresa,
+    inativarEmpresa as inativarEmpresaAPI,
+    reativarEmpresa as reativarEmpresaAPI
+} from "@/services/empresaService";
 
 interface TabelaEmpresaProps {
     pesquisa: string;
 }
 
 export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
+
     const {
         empresas,
         carregando,
@@ -31,10 +40,10 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
     const [paginaAtual, setPaginaAtual] = useState(1);
 
     const [empresaSelecionada, setEmpresaSelecionada] =
-        useState<Empresa | null>(null);
+        useState<IEmpresa | null>(null);
 
     const [empresaEmEdicao, setEmpresaEmEdicao] =
-        useState<Empresa | null>(null);
+        useState<IEmpresa | null>(null);
 
     const [notificacao, setNotificacao] = useState<{
         titulo: string;
@@ -91,8 +100,43 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
         }
     }, [paginaAtual, totalPaginas]);
 
+    // CADASTRAR OU EDITAR EMPRESA
+    async function salvarEmpresa(dados: EmpresaRequest) {
+        try {
+            if (empresaEmEdicao) {
+                await editarEmpresa(empresaEmEdicao.lojaId, dados);
+
+                setNotificacao({
+                    titulo: "Sucesso",
+                    mensagem: "Empresa atualizada com sucesso!"
+                });
+            } else {
+                await cadastrarEmpresa(dados);
+
+                setNotificacao({
+                    titulo: "Sucesso",
+                    mensagem: "Empresa cadastrada com sucesso!"
+                });
+            }
+
+            setEmpresaEmEdicao(null);
+
+            await atualizarEmpresas();
+
+        } catch (error) {
+            console.error("Erro ao salvar empresa:", error);
+
+            setNotificacao({
+                titulo: "Erro",
+                mensagem: "Não foi possível salvar a empresa."
+            });
+
+            throw error;
+        }
+    }
+
     // INATIVAR EMPRESA
-    async function inativarEmpresa(empresa: Empresa) {
+    async function inativarEmpresa(empresa: IEmpresa) {
         const confirmar = window.confirm(
             `Deseja realmente inativar a empresa ${empresa.razaoSocial}?`
         );
@@ -100,28 +144,29 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
         if (!confirmar) return;
 
         try {
-            await api.delete(`lojas/${empresa.lojaId}`);
+            await inativarEmpresaAPI(empresa.lojaId);
 
             setEmpresaSelecionada(null);
 
             setNotificacao({
                 titulo: "Sucesso",
-                mensagem: `A empresa ${empresa.razaoSocial} foi inativada com sucesso!`,
+                mensagem: `A empresa ${empresa.razaoSocial} foi inativada com sucesso!`
             });
 
             await atualizarEmpresas();
+
         } catch (error) {
             console.error("Erro ao inativar empresa:", error);
 
             setNotificacao({
                 titulo: "Erro",
-                mensagem: "Não foi possível inativar a empresa.",
+                mensagem: "Não foi possível inativar a empresa."
             });
         }
     }
 
     // REATIVAR EMPRESA
-    async function reativarEmpresa(empresa: Empresa) {
+    async function reativarEmpresa(empresa: IEmpresa) {
         const confirmar = window.confirm(
             `Deseja realmente reativar a empresa ${empresa.razaoSocial}?`
         );
@@ -129,22 +174,23 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
         if (!confirmar) return;
 
         try {
-            await api.post(`lojas/${empresa.lojaId}/Reativar`);
+            await reativarEmpresaAPI(empresa.lojaId);
 
             setEmpresaSelecionada(null);
 
             setNotificacao({
                 titulo: "Sucesso",
-                mensagem: `A empresa ${empresa.razaoSocial} foi reativada com sucesso!`,
+                mensagem: `A empresa ${empresa.razaoSocial} foi reativada com sucesso!`
             });
 
             await atualizarEmpresas();
+
         } catch (error) {
             console.error("Erro ao reativar empresa:", error);
 
             setNotificacao({
                 titulo: "Erro",
-                mensagem: "Não foi possível reativar a empresa.",
+                mensagem: "Não foi possível reativar a empresa."
             });
         }
     }
@@ -188,7 +234,9 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                             className={!empresa.status ? styles.inativado : ""}
                         >
                             <td>{empresa.cnpj}</td>
+
                             <td>{empresa.razaoSocial}</td>
+
                             <td>
                                 {empresa.auditor?.nome ?? "Não atribuído"}
                             </td>
@@ -291,6 +339,7 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                     tipo="empresa"
                     modo="editar"
                     dados={empresaEmEdicao}
+                    onSalvar={salvarEmpresa}
                     onFechar={() => setEmpresaEmEdicao(null)}
                 />
             )}

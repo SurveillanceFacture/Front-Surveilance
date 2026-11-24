@@ -1,25 +1,10 @@
-
 import { api } from "./api";
+import { ILoginRequest, ILoginResponse } from "@/interfaces/ILogin";
 
-export interface LoginRequest {
-    email: string;
-    senha: string;
-}
-
-export interface LoginResponse {
-    token: string;
-    nome: string;
-    tipoUsuario: string;
-    usuarioId: string;
-    expiraEm: string;
-    deveTrocarSenha: boolean;
-}
-
-export async function fazerLogin( dados: LoginRequest): Promise<LoginResponse> {
-    const resposta = await api.post<LoginResponse>(
+export async function fazerLogin( dados: ILoginRequest): Promise<ILoginResponse> {
+    const resposta = await api.post<ILoginResponse>(
         "Autenticacao/login",
         dados
     );
-
     return resposta.data;
 }

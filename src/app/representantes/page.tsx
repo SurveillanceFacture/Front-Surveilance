@@ -1,13 +1,31 @@
-"use client"
+"use client";
 import TabelaRepresentantes from "@/components/tabelaRepresentante";
 import styles from "./representante.module.css";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import { useState } from "react";
 import Cadastro from "@/components/modals/cadastro";
+import { cadastrarRepresentante } from "@/services/representanteService";
+import type { RepresentanteCadastroRequest } from "@/types/representante";
 
 const ListagemRepresentante = () => {
     const [pesquisa, setPesquisa] = useState("");
     const [modalCadastroAberto, setModalCadastroAberto] = useState(false);
+
+    async function salvarRepresentante(dados: RepresentanteCadastroRequest) {
+
+        try {
+            await cadastrarRepresentante(dados);
+            setModalCadastroAberto(false);
+            window.location.reload();
+
+        }
+        catch (error) {
+            console.error("Erro ao cadastrar representante:", error);
+            throw error;
+        }
+    }
+
+
     return (
         <DefaultLayout>
             <main className={styles.main}>
@@ -27,7 +45,10 @@ const ListagemRepresentante = () => {
                             onChange={(e) => setPesquisa(e.target.value)}
                         />
 
-                        <button className={styles.btnCadastro} onClick={() => setModalCadastroAberto(true)}>
+                        <button
+                            className={styles.btnCadastro}
+                            onClick={() => setModalCadastroAberto(true)}
+                        >
                             + Cadastrar representante
                         </button>
                     </div>
@@ -35,11 +56,13 @@ const ListagemRepresentante = () => {
                     <TabelaRepresentantes pesquisa={pesquisa} />
                 </div>
             </main>
+
             {modalCadastroAberto && (
                 <Cadastro
                     tipo="representante"
                     modo="cadastrar"
                     onFechar={() => setModalCadastroAberto(false)}
+                    onSalvar={salvarRepresentante}
                 />
             )}
         </DefaultLayout>

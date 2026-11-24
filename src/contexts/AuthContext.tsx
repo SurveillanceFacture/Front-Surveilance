@@ -1,45 +1,25 @@
 
 "use client";
 
-import {
-    createContext,
-    useContext,
-    useEffect,
-    useState,
-    useMemo,
-    ReactNode
-} from "react";
-
+import { createContext, useContext, useEffect, useState, useMemo, ReactNode } from "react";
 import secureLocalStorage from "react-secure-storage";
-import { fazerLogin, LoginRequest } from "@/services/authService";
+import { fazerLogin } from "@/services/authService";
+import { IUsuario } from "@/interfaces/IUsuario";
+import { ILoginRequest } from "@/interfaces/ILogin";
+import { IAuthContext } from "@/interfaces/IAuthContext";
 
-interface UsuarioAuth {
-    usuarioId: string;
-    nome: string;
-    tipoUsuario: string;
-    expiraEm: string;
-    deveTrocarSenha: boolean;
-}
-
-interface AuthContextData {
-    usuario: UsuarioAuth | null;
-    token: string | null;
-    autenticado: boolean;
-    carregando: boolean;
-    login: (dados: LoginRequest) => Promise<void>;
-    logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextData | undefined>(undefined);
+const AuthContext = createContext<IAuthContext | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
+
+    const [usuario, setUsuario] = useState<IUsuario | null>(null);
     const [token, setToken] = useState<string | null>(null);
     const [carregando, setCarregando] = useState(true);
 
     useEffect(() => {
+
         const tokenSalvo = secureLocalStorage.getItem("token");
-        const usuarioSalvo = secureLocalStorage.getItem("usuario") as UsuarioAuth | null;
+        const usuarioSalvo = secureLocalStorage.getItem("usuario") as IUsuario | null;
 
         if (
             typeof tokenSalvo === "string" &&
@@ -54,12 +34,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         setCarregando(false);
+
     }, []);
 
-    async function login(dados: LoginRequest) {
+    async function login(dados: ILoginRequest): Promise<void> {
+
         const resposta = await fazerLogin(dados);
 
-        const dadosUsuario: UsuarioAuth = {
+        const dadosUsuario: IUsuario = {
             usuarioId: resposta.usuarioId,
             nome: resposta.nome,
             tipoUsuario: resposta.tipoUsuario,
@@ -74,7 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUsuario(dadosUsuario);
     }
 
-    function logout() {
+    function logout(): void {
+
         secureLocalStorage.removeItem("token");
         secureLocalStorage.removeItem("usuario");
 
@@ -82,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUsuario(null);
     }
 
-    const valor = useMemo(() => ({
+    const valor = useMemo<IAuthContext>(() => ({
         usuario,
         token,
         autenticado: !!token && !!usuario,
@@ -98,7 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 }
 
-export function useAuth() {
+export function useAuth(): IAuthContext {
+
     const contexto = useContext(AuthContext);
 
     if (!contexto) {

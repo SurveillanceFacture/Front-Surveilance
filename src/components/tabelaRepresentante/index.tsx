@@ -1,50 +1,76 @@
+
 "use client";
+
 import styles from "./tabela.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useState } from "react";
+
 import Acoes from "../modals/acoes/acoes";
 import Cadastro from "../modals/cadastro";
 import Notificacao from "../notificacao/notificacao";
 
+import { useRepresentantes } from "@/hooks/useRepresentantes";
+import type { IRepresentanteTabela } from "@/interfaces/IRepresentante";
 
-interface TabelaRepresentanteProps {
+import {
+    editarRepresentante,
+    inativarRepresentante as inativarRepresentanteAPI,
+    reativarRepresentante as reativarRepresentanteAPI
+} from "@/services/representanteService";
+
+import type { RepresentanteRequest } from "@/types/representante";
+
+interface TabelaRepresentantesProps {
     pesquisa: string;
 }
 
-export default function TabelaRepresentantes({
+const TabelaRepresentantes = ({
     pesquisa
-}: TabelaRepresentanteProps) {
+}: TabelaRepresentantesProps) => {
 
-    const [representantes, setRepresentantes] = useState([
-        { id: "12345675", nome: "Léo Stronda", empresa: "Bom Preco", ativo: true },
-        { id: "12345621", nome: "Thiago Alcantara", empresa: "Santa Clara", ativo: true },
-        { id: "12345234", nome: "Albert Eistein", empresa: "M&M", ativo: true },
-        { id: "12321345", nome: "Péricles", empresa: "Até que durou", ativo: true },
-        { id: "12321331", nome: "Cristiano Ronaldo", empresa: "Empório Lusitano", ativo: true },
-        { id: "12141425", nome: "Lionel Messi", empresa: "Rincón Argentino", ativo: true },
-        { id: "12414415", nome: "Samanta Nascimento", empresa: "SENAI", ativo: true },
-        { id: "12321346", nome: "Osmar Stabile", empresa: "Corinthians", ativo: true },
-        { id: "13315013", nome: "Roberto de Oliveira", empresa: "Boa resenha", ativo: true },
-        { id: "99999999", nome: "Roberto da silva", empresa: "Bem barato", ativo: true },
-    ]);
+    const {
+        representantes,
+        carregando,
+        erro,
+        atualizarRepresentantes
+    } = useRepresentantes();
 
+    const [paginaAtual, setPaginaAtual] = useState(1);
+
+    const [representanteSelecionado, setRepresentanteSelecionado] =
+        useState<IRepresentanteTabela | null>(null);
+
+    const [representanteEmEdicao, setRepresentanteEmEdicao] =
+        useState<IRepresentanteTabela | null>(null);
+
+    const [notificacao, setNotificacao] = useState<{
+        titulo: string;
+        mensagem: string;
+    } | null>(null);
+
+    const itensPorPagina = 7;
+
+    // Pesquisa e ordenação
     const representantesFiltrados = representantes
         .filter((representante) => {
             const termo = pesquisa.toLowerCase().trim();
 
             return (
-                representante.id.includes(termo) ||
                 representante.nome.toLowerCase().includes(termo) ||
-                representante.empresa.toLowerCase().includes(termo)
+                representante.empresa.toLowerCase().includes(termo) ||
+                representante.tipo.toLowerCase().includes(termo)
             );
         })
-        .sort((a, b) => Number(b.ativo) - Number(a.ativo));
+        .sort((a, b) => {
+            const nomeA = a.nome.localeCompare(b.nome, "pt-BR");
+            const empresaA = a.empresa.localeCompare(b.empresa, "pt-BR");
+            const tipoA = a.tipo.localeCompare(b.tipo, "pt-BR");
 
-    const [paginaAtual, setPaginaAtual] = useState(1);
+            return nomeA || empresaA || tipoA;
+        });
 
-    const itensPorPagina = 7;
-
+    // Paginação
     const totalPaginas = Math.ceil(
         representantesFiltrados.length / itensPorPagina
     );
@@ -56,206 +82,217 @@ export default function TabelaRepresentantes({
         indiceInicial + itensPorPagina
     );
 
-    function mudarPagina(pagina: number) {
-        if (pagina >= 1 && pagina <= totalPaginas) {
-            setPaginaAtual(pagina);
-        }
-    }
-
+    // Voltar para a primeira página ao pesquisar
     useEffect(() => {
         setPaginaAtual(1);
     }, [pesquisa]);
 
-    const [representanteSelecionado, setRepresentanteSelecionado] =
-        useState<typeof representantes[number] | null>(null);
+    // Corrigir página caso a quantidade de registros diminua
+    useEffect(() => {
+        if (totalPaginas > 0 && paginaAtual > totalPaginas) {
+            setPaginaAtual(totalPaginas);
+        }
+    }, [totalPaginas, paginaAtual]);
 
-    const [representanteEmEdicao, setRepresentanteEmEdicao] =
-        useState<typeof representantes[number] | null>(null);
+    // Editar representante
+    async function salvarEdicao(dados: RepresentanteRequest) {
+        if (!representanteEmEdicao) return;
 
-    const [notificacao, setNotificacao] = useState<{
-        titulo: string;
-        mensagem: string;
-    } | null>(null);
-
-    function inativarRepresentante(
-        representante: typeof representantes[number]
-    ) {
-        const confirmar = window.confirm(
-            `Deseja realmente inativar o representante ${representante.nome}?`
+        await editarRepresentante(
+            representanteEmEdicao.usuarioId,
+            dados
         );
 
-        if (!confirmar) return;
+        setRepresentanteEmEdicao(null);
 
-        setRepresentantes((atual) =>
-            atual.map((item) =>
-                item.id === representante.id
-                    ? { ...item, ativo: false }
-                    : item
-            )
-        );
-
-        setRepresentanteSelecionado(null);
+        await atualizarRepresentantes();
 
         setNotificacao({
-            titulo: "Sucesso",
-            mensagem: `O representante ${representante.nome} foi inativado com sucesso!`,
+            titulo: "Representante atualizado",
+            mensagem: `${dados.nomeUsuario} foi atualizado com sucesso.`
         });
     }
 
-    function reativarRepresentante(
-        representante: typeof representantes[number]
+    // Inativar representante
+    async function inativarRepresentante(
+        representante: IRepresentanteTabela
     ) {
-        const confirmar = window.confirm(
-            `Deseja realmente reativar o representante ${representante.nome}?`
-        );
+        try {
+            await inativarRepresentanteAPI(representante.usuarioId);
 
-        if (!confirmar) return;
+            setRepresentanteSelecionado(null);
 
-        setRepresentantes((atual) =>
-            atual.map((item) =>
-                item.id === representante.id
-                    ? { ...item, ativo: true }
-                    : item
-            )
-        );
+            await atualizarRepresentantes();
 
-        setRepresentanteSelecionado(null);
+            setNotificacao({
+                titulo: "Representante inativado",
+                mensagem: `${representante.nome} foi inativado com sucesso.`
+            });
 
-        setNotificacao({
-            titulo: "Sucesso",
-            mensagem: `O representante ${representante.nome} foi reativado com sucesso!`,
-        });
+        } catch (error: any) {
+            console.error("Erro ao inativar representante:", error);
+
+            setNotificacao({
+                titulo: "Erro ao inativar",
+                mensagem:
+                    error.response?.data?.detail ||
+                    "Não foi possível inativar o representante."
+            });
+        }
+    }
+
+    // Reativar representante
+    async function reativarRepresentante(
+        representante: IRepresentanteTabela
+    ) {
+        try {
+            await reativarRepresentanteAPI(representante.usuarioId);
+
+            setRepresentanteSelecionado(null);
+
+            await atualizarRepresentantes();
+
+            setNotificacao({
+                titulo: "Representante reativado",
+                mensagem: `${representante.nome} foi reativado com sucesso.`
+            });
+
+        } catch (error: any) {
+            console.error("Erro ao reativar representante:", error);
+
+            setNotificacao({
+                titulo: "Erro ao reativar",
+                mensagem:
+                    error.response?.data?.detail ||
+                    "Não foi possível reativar o representante."
+            });
+        }
+    }
+
+    // Carregamento
+    if (carregando) {
+        return <p>Carregando representantes...</p>;
+    }
+
+    // Erro
+    if (erro) {
+        return <p>Erro ao carregar representantes: {erro}</p>;
     }
 
     return (
         <>
-            <table className={styles.tabela}>
-                <thead>
-                    <tr>
-                        <th>ID DO REPRESENTANTE</th>
-                        <th>NOME DO REPRESENTANTE</th>
-                        <th>EMPRESA</th>
-                        <th>AÇÕES</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {representantesPaginados.map((representante) => (
-                        <tr
-                            key={representante.id}
-                            className={!representante.ativo ? styles.inativado : ""}
-                        >
-                            <td>{representante.id}</td>
-                            <td>{representante.nome}</td>
-                            <td>{representante.empresa}</td>
-
-                            <td>
-                                <div className={styles.containerAcoes}>
-                                    <button
-                                        type="button"
-                                        className={styles.botaoAcao}
-                                        aria-label={`Configurar ${representante.nome}`}
-                                        title="Configurar representante"
-                                        onClick={() =>
-                                            setRepresentanteSelecionado(
-                                                representanteSelecionado?.id === representante.id
-                                                    ? null
-                                                    : representante
-                                            )
-                                        }
-                                    >
-                                        <span className={styles.spanAcoes}>
-                                            <FontAwesomeIcon
-                                                icon={faSliders}
-                                                size="1x"
-                                            />
-                                        </span>
-                                    </button>
-
-                                    {representanteSelecionado?.id === representante.id && (
-
-                                        <Acoes
-                                            ativo={representante.ativo}
-                                            onFechar={() => setRepresentanteSelecionado(null)}
-
-                                            onEditar={() => {
-                                                setRepresentanteEmEdicao(representante);
-                                                setRepresentanteSelecionado(null);
-                                            }}
-
-                                            onInativar={() => inativarRepresentante(representante)}
-
-                                            onReativar={() => reativarRepresentante(representante)}
-
-
-                                        />
-
-                                    )}
-                                </div>
-                            </td>
+            <div className={styles.containerTabela}>
+                <table className={styles.tabela}>
+                    <thead>
+                        <tr>
+                            <th>Nome do Representante</th>
+                            <th>Empresa</th>
+                            <th>Tipo do Representante</th>
+                            <th>Ações</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
 
-            <div className={styles.paginacao}>
-                <span>
-                    Mostrando{" "}
-                    {representantesFiltrados.length === 0 ? 0 : indiceInicial + 1}
-                    {" "}até{" "}
-                    {Math.min(
-                        indiceInicial + itensPorPagina,
-                        representantesFiltrados.length
-                    )}
-                    {" "}de {representantesFiltrados.length} representantes
-                </span>
+                    <tbody>
+                        {representantesPaginados.length > 0 ? (
+                            representantesPaginados.map((representante) => (
+                                <tr key={representante.usuarioId}>
+                                    <td>{representante.nome}</td>
 
-                <div className={styles.navegacao}>
-                    <button
-                        onClick={() => mudarPagina(paginaAtual - 1)}
-                        disabled={paginaAtual === 1}
-                    >
-                        Anterior
-                    </button>
+                                    <td>{representante.empresa}</td>
 
-                    {Array.from(
-                        { length: totalPaginas },
-                        (_, index) => index + 1
-                    ).map((pagina) => (
+                                    <td>{representante.tipo}</td>
+
+                                    <td>
+                                        <div className={styles.containerAcoes}>
+                                            <button
+                                                type="button"
+                                                className={styles.botaoAcao}
+                                                aria-label={`Configurar ${representante.nome}`}
+                                                title="Configurar representante"
+                                                onClick={() =>
+                                                    setRepresentanteSelecionado(
+                                                        representanteSelecionado?.usuarioId === representante.usuarioId
+                                                            ? null
+                                                            : representante
+                                                    )
+                                                }
+                                            >
+                                                <span className={styles.spanAcoes}>
+                                                    <FontAwesomeIcon
+                                                        icon={faSliders}
+                                                        size="1x"
+                                                    />
+                                                </span>
+                                            </button>
+
+                                            {representanteSelecionado?.usuarioId === representante.usuarioId && (
+                                                <Acoes
+                                                    ativo={representante.ativo}
+                                                    onFechar={() => setRepresentanteSelecionado(null)}
+                                                    onEditar={() => {
+                                                        setRepresentanteEmEdicao(representante);
+                                                        setRepresentanteSelecionado(null);
+                                                    }}
+                                                    onInativar={() => inativarRepresentante(representante)}
+                                                    onReativar={() => reativarRepresentante(representante)}
+                                                />
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))
+                        ) : (
+                            <tr>
+                                <td colSpan={4}>
+                                    Nenhum representante encontrado.
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+
+                {/* Paginação */}
+                {totalPaginas > 1 && (
+                    <div className={styles.paginacao}>
                         <button
-                            key={pagina}
-                            onClick={() => mudarPagina(pagina)}
-                            className={
-                                paginaAtual === pagina
-                                    ? styles.paginaAtiva
-                                    : ""
+                            type="button"
+                            disabled={paginaAtual === 1}
+                            onClick={() =>
+                                setPaginaAtual((pagina) => pagina - 1)
                             }
                         >
-                            {pagina}
+                            Anterior
                         </button>
-                    ))}
 
-                    <button
-                        onClick={() => mudarPagina(paginaAtual + 1)}
-                        disabled={
-                            paginaAtual === totalPaginas ||
-                            totalPaginas === 0
-                        }
-                    >
-                        Próxima
-                    </button>
-                </div>
+                        <span>
+                            Página {paginaAtual} de {totalPaginas}
+                        </span>
+
+                        <button
+                            type="button"
+                            disabled={paginaAtual === totalPaginas}
+                            onClick={() =>
+                                setPaginaAtual((pagina) => pagina + 1)
+                            }
+                        >
+                            Próxima
+                        </button>
+                    </div>
+                )}
             </div>
 
+            {/* Modal de edição */}
             {representanteEmEdicao && (
                 <Cadastro
                     tipo="representante"
                     modo="editar"
                     dados={representanteEmEdicao}
                     onFechar={() => setRepresentanteEmEdicao(null)}
+                    onSalvar={salvarEdicao}
                 />
             )}
 
+            {/* Notificação */}
             {notificacao && (
                 <Notificacao
                     titulo={notificacao.titulo}
@@ -266,4 +303,6 @@ export default function TabelaRepresentantes({
             )}
         </>
     );
-}
+};
+
+export default TabelaRepresentantes;

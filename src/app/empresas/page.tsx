@@ -4,11 +4,25 @@ import styles from "./empresa.module.css";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import { useState } from "react";
 import Cadastro from "@/components/modals/cadastro";
-
+import { cadastrarEmpresa } from "@/services/empresaService";
+import type { EmpresaRequest } from "@/types/empresa";
 
 const ListagemEmpresa = () => {
     const [pesquisa, setPesquisa] = useState("");
     const [modalCadastroAberto, setModalCadastroAberto] = useState(false);
+
+    async function salvarEmpresa(dados: EmpresaRequest) {
+        try {
+            await cadastrarEmpresa(dados);
+
+            setModalCadastroAberto(false);
+            window.location.reload();
+
+        } catch (error) {
+            console.error("Erro ao cadastrar empresa:", error);
+            throw error;
+        }
+    }
     return (
         <DefaultLayout>
             <main className={styles.main}>
@@ -40,6 +54,7 @@ const ListagemEmpresa = () => {
                 <Cadastro
                     tipo="empresa"
                     modo="cadastrar"
+                    onSalvar={salvarEmpresa}
                     onFechar={() => setModalCadastroAberto(false)}
                 />
             )}
