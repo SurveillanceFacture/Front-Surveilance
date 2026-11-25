@@ -1,69 +1,135 @@
+
 "use client";
 
 import { useState } from "react";
-import {
-    faStore, faChevronDown, faTableColumns, faListUl,
-    faStethoscope, faFileCode, faUserTie, faBuilding, faIdBadge, faShop,
-} from "@fortawesome/free-solid-svg-icons";
+
+import { faStore, faChevronDown, faTableColumns, faListUl, faStethoscope, faFileCode, faUserTie, faBuilding, faIdBadge, faShop, } from "@fortawesome/free-solid-svg-icons";
+
 import Sidebar from "./Sidebar";
 import SidebarSection from "./SidebarSection";
 import SidebarItem from "./SidebarItem";
+
+import { useUser } from "@/contexts/UserContext";
 
 interface AppSidebarProps {
     onAbrirConta: () => void;
 }
 
-const lojas = [
-    { id: 1, nome: "Loja 1" },
-    { id: 2, nome: "Loja 2" },
-    { id: 3, nome: "Loja 3" },
-]
-
 export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
     const [open, setOpen] = useState(false);
-    const lojasVisiveis = lojas;
+
+    const { user, lojas, lojaSelecionada, setLojaSelecionada, carregandoLojas, erroLojas } = useUser();
+
+    const administrador =
+        user.role.trim().toLowerCase() === "administrador";
+
 
     return (
         <Sidebar logoSrc="/logo.png">
             <SidebarSection title="Visão geral">
                 <SidebarItem
-                    //depois troca o label pelo nome que é do mercado sla
-                    label="Bom Preço"
+                    label={lojaSelecionada?.razaoSocial ?? "Selecionar loja"}
                     icon={faStore}
                     variant="box"
                     rightIcon={faChevronDown}
                     expanded={open}
-                    onClick={() => setOpen((o) => !o)}
+                    onClick={() => setOpen((atual) => !atual)}
                 />
-                {/*futuramente aplica vai mandar um parametro que filtra pela loja algumas paginas*/}
+
                 {open && (
-                    <div className="ms-2">
-                        {lojasVisiveis.map((loja) => (
-                            <li key={loja.id}>
-                                <SidebarItem
-                                    label={loja.nome}
-                                    icon={faShop}
-                                />
+                    <>
+                        <SidebarItem
+                            label="Geral"
+                            icon={faShop}
+                            selected={lojaSelecionada === null}
+                            onClick={() => {
+                                setLojaSelecionada(null);
+                                setOpen(false);
+                            }}
+                        />
+
+                        {carregandoLojas && (
+                            <li className="px-3 py-2">
+                                Carregando lojas...
                             </li>
+                        )}
+
+                        {erroLojas && (
+                            <li className="px-3 py-2">
+                                {erroLojas}
+                            </li>
+                        )}
+
+                        {!carregandoLojas && !erroLojas && lojas.length === 0 && (
+                            <li className="px-3 py-2">
+                                Nenhuma loja disponível.
+                            </li>
+                        )}
+
+                        {!carregandoLojas && lojas.map((loja) => (
+                            <SidebarItem
+                                key={loja.lojaId}
+                                label={loja.razaoSocial}
+                                icon={faShop}
+                                selected={lojaSelecionada?.lojaId === loja.lojaId}
+                                onClick={() => {
+                                    setLojaSelecionada(loja);
+                                    setOpen(false);
+                                }}
+                            />
                         ))}
-                    </div>
+                    </>
                 )}
-                <SidebarItem label="Dashboard" href="/painel-executivo" icon={faTableColumns} />
+
+                <SidebarItem
+                    label="Dashboard"
+                    href="/painel-executivo"
+                    icon={faTableColumns}
+                />
             </SidebarSection>
 
             <SidebarSection title="Análise de dados">
-                <SidebarItem label="Divergências em XMLs" href="/divergencias" icon={faListUl} />
-                <SidebarItem label="Diagnóstico" href="/diagnostico" icon={faStethoscope} />
-                <SidebarItem label="Upload de XML" href="/upload" icon={faFileCode} />
+                <SidebarItem
+                    label="Divergências em XMLs"
+                    href="/divergencias"
+                    icon={faListUl}
+                />
+
+                <SidebarItem
+                    label="Diagnóstico"
+                    href="/diagnostico"
+                    icon={faStethoscope}
+                />
+
+                <SidebarItem
+                    label="Upload de XML"
+                    href="/upload"
+                    icon={faFileCode}
+                />
             </SidebarSection>
 
-            <SidebarSection title="Representantes/Empresas">
-                <SidebarItem label="Lista de representantes" href="/representantes" icon={faUserTie} />
-                <SidebarItem label="Lista de Empresas" href="/empresas" icon={faBuilding} />
-            </SidebarSection>
+            {administrador && (
+                <SidebarSection title="Representantes/Empresas">
+                    <SidebarItem
+                        label="Lista de representantes"
+                        href="/representantes"
+                        icon={faUserTie}
+                    />
 
+                    <SidebarItem
+                        label="Lista de Empresas"
+                        href="/empresas"
+                        icon={faBuilding}
+                    />
+                </SidebarSection>
+            )}
+            
             <SidebarSection title="Usuário">
-                <SidebarItem label="Conta" onClick={onAbrirConta} icon={faIdBadge} />
+                <SidebarItem
+                    label="Conta"
+                    onClick={onAbrirConta}
+                    icon={faIdBadge}
+                />
             </SidebarSection>
         </Sidebar>
     );

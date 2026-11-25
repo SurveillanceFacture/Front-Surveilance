@@ -31,7 +31,7 @@ export async function editarRepresentante(
 }
 
 export async function inativarRepresentante(id: string) {
-    await api.delete(`usuario/${id}`);
+    await api.delete(`usuarios/${id}`);
 }
 
 export async function reativarRepresentante(id: string) {

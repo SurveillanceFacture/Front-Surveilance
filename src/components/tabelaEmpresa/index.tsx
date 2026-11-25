@@ -61,8 +61,15 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                 empresa.auditor?.nome.toLowerCase().includes(termo) ||
                 empresa.gerente?.nome.toLowerCase().includes(termo)
             );
-        })
-        .sort((a, b) => Number(b.status) - Number(a.status));
+        }).sort((a, b) => {
+            // Ativas primeiro, inativas por último
+            const status = Number(b.status) - Number(a.status);
+
+            if (status !== 0) return status;
+
+            // Ordem alfabética pela razão social
+            return a.razaoSocial.localeCompare(b.razaoSocial, "pt-BR");
+        });
 
     // PAGINAÇÃO
     const itensPorPagina = 7;

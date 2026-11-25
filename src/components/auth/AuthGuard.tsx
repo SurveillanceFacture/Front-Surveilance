@@ -1,13 +1,10 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import secureLocalStorage from "react-secure-storage";
 
-interface Usuario {
-    expiraEm?: string;
-}
+import { useAuth } from "@/contexts/AuthContext";
 
 const rotasProtegidas = [
     "/clientes",
@@ -19,61 +16,58 @@ const rotasProtegidas = [
     "/upload",
 ];
 
-const rotasPublicas = [
-    "/login",
-    "/cadastro",
-    "/recuperar-senha",
+const rotasAdministrativas = [
+    "/empresas",
+    "/representantes",
 ];
 
 export default function AuthGuard({
-    children,
+    children
 }: {
     children: React.ReactNode;
 }) {
     const pathname = usePathname();
     const router = useRouter();
 
-    const [verificando, setVerificando] = useState(true);
+    const { usuario, autenticado, carregando } = useAuth();
+
+    const rotaProtegida = rotasProtegidas.some(
+        (rota) => pathname === rota || pathname.startsWith(`${rota}/`)
+    );
+
+    const rotaAdministrativa = rotasAdministrativas.some(
+        (rota) => pathname === rota || pathname.startsWith(`${rota}/`)
+    );
+
+    const administrador =
+        usuario?.tipoUsuario.trim().toLowerCase() === "administrador";
 
     useEffect(() => {
-        const rotaPublica = rotasPublicas.some(
-            (rota) => pathname === rota || pathname.startsWith(`${rota}/`)
-        );
+        if (carregando) return;
 
-        const rotaProtegida = rotasProtegidas.some(
-            (rota) => pathname === rota || pathname.startsWith(`${rota}/`)
-        );
-
-        if (!rotaProtegida || rotaPublica) {
-            setVerificando(false);
-            return;
-        }
-
-        const token = secureLocalStorage.getItem("token");
-        const usuario = secureLocalStorage.getItem("usuario") as Usuario | null;
-
-        const expiracao = usuario?.expiraEm
-            ? new Date(usuario.expiraEm).getTime()
-            : NaN;
-
-        const tokenExpirado =
-            Number.isFinite(expiracao) && Date.now() >= expiracao;
-
-        if (!token || tokenExpirado) {
-            secureLocalStorage.removeItem("token");
-            secureLocalStorage.removeItem("usuario");
-
+        if (rotaProtegida && !autenticado) {
             router.replace("/login");
             return;
         }
 
-        setVerificando(false);
+        if (rotaAdministrativa && autenticado && !administrador) {
+            router.replace("/painel-executivo");
+        }
+    }, [
+        carregando,
+        autenticado,
+        rotaProtegida,
+        rotaAdministrativa,
+        administrador,
+        router
+    ]);
 
-    }, [pathname, router]);
+    if (carregando) return null;
 
-    if (verificando) {
-        return null;
-    }
+    if (rotaProtegida && !autenticado) return null;
+
+    if (rotaAdministrativa && !administrador) return null;
 
     return <>{children}</>;
 }
+

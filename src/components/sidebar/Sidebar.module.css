@@ -26,6 +26,12 @@
     height: 100dvh;
     overflow-y: auto;
     z-index: 100;
+     scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sb::-webkit-scrollbar {
+    display: none;
 }
 
 .brand {

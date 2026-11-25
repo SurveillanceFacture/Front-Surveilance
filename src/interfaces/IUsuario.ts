@@ -4,4 +4,5 @@ export interface IUsuario {
     tipoUsuario: string;
     expiraEm: string;
     deveTrocarSenha: boolean;
+    email?: string;
 }

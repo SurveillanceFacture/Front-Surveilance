@@ -1,9 +1,12 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+
 import styles from "./Sidebar.module.css";
 
 type SidebarItemProps = {
@@ -14,6 +17,7 @@ type SidebarItemProps = {
     variant?: "box" | "plain";
     rightIcon?: IconDefinition;
     expanded?: boolean;
+    selected?: boolean;
 };
 
 export default function SidebarItem({
@@ -24,11 +28,13 @@ export default function SidebarItem({
     variant = "plain",
     rightIcon,
     expanded = false,
+    selected = false,
 }: SidebarItemProps) {
     const pathname = usePathname();
+
     const active = href
         ? pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))
-        : false;
+        : selected;
 
     const className = [
         styles.item,
@@ -40,8 +46,14 @@ export default function SidebarItem({
 
     const content = (
         <>
-            <FontAwesomeIcon icon={icon} className={styles.icon} fixedWidth />
+            <FontAwesomeIcon
+                icon={icon}
+                className={styles.icon}
+                fixedWidth
+            />
+
             <span>{label}</span>
+
             {rightIcon && (
                 <FontAwesomeIcon
                     icon={rightIcon}
@@ -54,7 +66,11 @@ export default function SidebarItem({
     return (
         <li>
             {href ? (
-                <Link href={href} className={className} aria-current={active ? "page" : undefined}>
+                <Link
+                    href={href}
+                    className={className}
+                    aria-current={active ? "page" : undefined}
+                >
                     {content}
                 </Link>
             ) : (
@@ -63,6 +79,7 @@ export default function SidebarItem({
                     className={`${className} ${styles.itemButton}`}
                     onClick={onClick}
                     aria-expanded={rightIcon ? expanded : undefined}
+                    aria-pressed={selected}
                 >
                     {content}
                 </button>

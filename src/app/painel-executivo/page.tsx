@@ -1,41 +1,134 @@
-"use client";
-import { useState } from "react";
-import DefaultLayout from "@/components/layout/DefaultLayout";
-import { ComposedChart, Area, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
-import "./PainelExecutivo.css";
 
-const dadosGrafico = [
-    { mes: "Maio", lancadas: 900, validadas: 855, divergencias: 16, impacto: 900000, meta: 1000 },
-    { mes: "Junho", lancadas: 1000, validadas: 950, divergencias: 18, impacto: 1100000, meta: 1000 },
-    { mes: "Julho", lancadas: 1200, validadas: 1140, divergencias: 20, impacto: 1400000, meta: 1200 },
-    { mes: "Agosto", lancadas: 1400, validadas: 1350, divergencias: 22, impacto: 1800000, meta: 1400 },
-    { mes: "Setembro", lancadas: 1430, validadas: 1370, divergencias: 23, impacto: 2100000, meta: 1430 },
-    { mes: "Outubro", lancadas: 1460, validadas: 1390, divergencias: 25, impacto: 3420000, meta: 1460 },
-];
+"use client";
+
+import { useMemo, useState } from "react";
+import DefaultLayout from "@/components/layout/DefaultLayout";
+
+import { ComposedChart, Area, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip} from "recharts";
+
+import "./PainelExecutivo.css";
 
 const periodos = ["Últimos 30 dias", "Trimestre", "Semestre"] as const;
 
 type Periodo = typeof periodos[number];
 
-export default function PainelExecutivo() {
-    const [periodoSelecionado, setPeriodoSelecionado] =useState<Periodo>("Últimos 30 dias");
+interface DadoGrafico {
+    data: string;
+    mes: string;
+    lancadas: number;
+    validadas: number;
+    divergencias: number;
+    impacto: number;
+    meta: number;
+}
 
-  
-    const dadosFiltrados = dadosGrafico.filter((dado) => {
-        if (periodoSelecionado === "Últimos 30 dias") {
-            return dado.mes === "Outubro";
-        }
-
-        if (periodoSelecionado === "Trimestre") {
-            return ["Agosto", "Setembro", "Outubro"].includes(dado.mes);
-        }
-
-        if (periodoSelecionado === "Semestre") {
-            return ["Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro"].includes(dado.mes);
-        }
-
-        return true;
+const formatarMoeda = (valor: number) =>
+    valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
     });
+
+const gerarDadosDiarios = (): DadoGrafico[] => {
+    const hoje = new Date();
+    const dados: DadoGrafico[] = [];
+
+    // Gera dados fictícios dos últimos 6 meses.
+    for (let deslocamento = 5; deslocamento >= 0; deslocamento--) {
+        const dataBase = new Date(
+            hoje.getFullYear(),
+            hoje.getMonth() - deslocamento,
+            1
+        );
+
+        const ano = dataBase.getFullYear();
+        const mes = dataBase.getMonth();
+        const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+
+        for (let dia = 1; dia <= ultimoDia; dia++) {
+            const variacao = (dia * 17 + (mes + 1) * 13) % 25;
+
+            const lancadas = 35 + variacao;
+            const validadas = Math.round(lancadas * 0.95);
+            const divergencias = Math.max(
+                1,
+                Math.round(lancadas * 0.035)
+            );
+
+            dados.push({
+                data: `${String(dia).padStart(2, "0")}/${String(mes + 1).padStart(2, "0")}`,
+                mes: dataBase.toLocaleDateString("pt-BR", {
+                    month: "long",
+                }),
+                lancadas,
+                validadas,
+                divergencias,
+                impacto: divergencias * (1200 + variacao * 35),
+                meta: 45,
+            });
+        }
+    }
+
+    return dados;
+};
+
+export default function PainelExecutivo() {
+    const [periodoSelecionado, setPeriodoSelecionado] =
+        useState<Periodo>("Últimos 30 dias");
+
+    const dadosDiarios = useMemo(() => gerarDadosDiarios(), []);
+
+    const dadosFiltrados = useMemo(() => {
+        const hoje = new Date();
+
+        if (periodoSelecionado === "Últimos 30 dias") {
+            const diasNoMes = new Date(
+                hoje.getFullYear(),
+                hoje.getMonth() + 1,
+                0
+            ).getDate();
+
+            return dadosDiarios.filter((dado) => {
+                const dia = Number(dado.data.split("/")[0]);
+                const mes = Number(dado.data.split("/")[1]);
+
+                return (
+                    dia >= 1 &&
+                    dia <= diasNoMes &&
+                    mes === hoje.getMonth() + 1
+                );
+            });
+        }
+
+        const quantidadeMeses =
+            periodoSelecionado === "Trimestre" ? 2 : 6;
+
+        const dadosPeriodo = dadosDiarios.slice(
+            -quantidadeMeses * 31
+        );
+
+        const agrupados = new Map<string, DadoGrafico>();
+
+        dadosPeriodo.forEach((dado) => {
+            const chave = dado.mes;
+
+            const existente = agrupados.get(chave);
+
+            if (existente) {
+                existente.lancadas += dado.lancadas;
+                existente.validadas += dado.validadas;
+                existente.divergencias += dado.divergencias;
+                existente.impacto += dado.impacto;
+                existente.meta += dado.meta;
+            } else {
+                agrupados.set(chave, {
+                    ...dado,
+                    data: dado.mes,
+                });
+            }
+        });
+
+        return Array.from(agrupados.values());
+    }, [dadosDiarios, periodoSelecionado]);
 
     const totais = dadosFiltrados.reduce(
         (acumulado, dado) => ({
@@ -56,14 +149,15 @@ export default function PainelExecutivo() {
         ? Math.round((totais.validadas / totais.lancadas) * 100)
         : 0;
 
-    const formatarMoeda = (valor: number) => {
-        return valor.toLocaleString("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-        });
-    };
+    const hoje = new Date();
 
-   
+    const dataAtual = hoje.toLocaleDateString("pt-BR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    });
+
     const cards = [
         {
             titulo: "Notas Mensais",
@@ -107,6 +201,7 @@ export default function PainelExecutivo() {
         },
     ];
 
+
     return (
         <DefaultLayout>
             <div className="painel-executivo container-fluid py-4 px-4">
@@ -120,7 +215,7 @@ export default function PainelExecutivo() {
 
                         <div className="painel-info d-flex align-items-center gap-2 mb-1">
                             <i className="bi bi-calendar3"></i>
-                            <span>Sexta-feira, 9 de Outubro de 2026 •</span>
+                            <span>{dataAtual} •</span>
                         </div>
 
                         <div className="painel-info d-flex align-items-center gap-2">
@@ -169,7 +264,7 @@ export default function PainelExecutivo() {
 
                 </div>
 
-                
+
                 <div className="row g-3 mb-5">
 
                     {cards.map((card) => (
@@ -284,19 +379,29 @@ export default function PainelExecutivo() {
                                     stroke="#d9d6c8"
                                 />
 
+                                <Tooltip
+                                    formatter={(valor, nome) => [
+                                        Number(valor).toLocaleString("pt-BR"),
+                                        nome === "lancadas"
+                                            ? "Notas lançadas"
+                                            : nome === "meta"
+                                                ? "Meta"
+                                                : String(nome),
+                                    ]}
+                                />
+
                                 <XAxis
-                                    dataKey="mes"
+                                    dataKey="data"
                                     axisLine={false}
                                     tickLine={false}
-                                    tick={{ fill: "#2b2b2b", fontSize: 13 }}
+                                    tick={{ fill: "#2b2b2b", fontSize: 11 }}
                                     dy={10}
                                 />
 
                                 <YAxis
                                     axisLine={false}
                                     tickLine={false}
-                                    domain={[800, 1700]}
-                                    ticks={[1000, 1200, 1400, 1600]}
+                                    domain={[0, "auto"]}
                                     tick={{ fill: "#6b6b6b", fontSize: 10 }}
                                 />
 
