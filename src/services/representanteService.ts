@@ -1,39 +1,46 @@
-
 import { api } from "./api";
-
-import type {
-    IRepresentantesResponse
-} from "@/interfaces/IRepresentante";
-
-import type {
-    RepresentanteRequest,
-    RepresentanteCadastroRequest
-} from "@/types/representante";
+import type { IRepresentantesResponse } from "@/interfaces/IRepresentante";
+import type { RepresentanteRequest, RepresentanteCadastroRequest } from "@/types/representante";
 
 export async function listarRepresentantes(): Promise<IRepresentantesResponse> {
-    const resposta = await api.get("usuarios");
-    return resposta.data;
+    try {
+        const resposta = await api.get("usuarios");
+        return resposta.data;
+    } catch (error) {
+        throw error;
+    }
 }
 
-export async function cadastrarRepresentante(
-    dados: RepresentanteCadastroRequest
-) {
-    const resposta = await api.post("usuarios", dados);
-    return resposta.data;
+export async function cadastrarRepresentante(dados: RepresentanteCadastroRequest) {
+    try {
+        const resposta = await api.post("usuarios", dados);
+        return resposta.data;
+    } catch (error) {
+        throw error
+    }
 }
 
-export async function editarRepresentante(
-    id: string,
-    dados: RepresentanteRequest
-) {
-    const resposta = await api.put(`usuarios/${id}`, dados);
-    return resposta.data;
+export async function editarRepresentante(id: string, dados: RepresentanteRequest) {
+    try {
+        const resposta = await api.put(`usuarios/${id}`, dados);
+        return resposta.data;
+    } catch (error) {
+        throw error;
+    }
 }
 
 export async function inativarRepresentante(id: string) {
-    await api.delete(`usuarios/${id}`);
+    try {
+        await api.delete(`usuarios/${id}`);
+    } catch (error) {
+        throw error;
+    }
 }
 
 export async function reativarRepresentante(id: string) {
-    await api.post(`usuarios/${id}/reativar`);
+    try {
+        await api.post(`usuarios/${id}/reativar`);
+    } catch (error) {
+        throw error;
+    }
 }
