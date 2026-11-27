@@ -12,6 +12,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import "./Diagnostico.css";
+import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
 
 type Severidade = "critico" | "aviso";
 type VarianteBotao = "primario" | "secundario" | "confirmar";
@@ -98,7 +99,7 @@ export default function Diagnostico() {
                     <h1 className="dg-titulo mb-2">Diagnósticos da IA</h1>
                     <div className="dg-subtitulo d-flex align-items-center gap-2">
                         <FontAwesomeIcon icon={faBuilding} />
-                        <span>Rede Bom Preço - São Paulo, SP</span>
+                        <IdentificacaoLoja />
                     </div>
                 </div>
 

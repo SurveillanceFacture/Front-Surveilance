@@ -4,9 +4,21 @@
 import { useMemo, useState } from "react";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 
-import { ComposedChart, Area, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip} from "recharts";
+import {
+    ComposedChart,
+    Area,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    ResponsiveContainer,
+    Tooltip
+} from "recharts";
 
 import "./PainelExecutivo.css";
+import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBuilding } from "@fortawesome/free-solid-svg-icons";
 
 const periodos = ["Últimos 30 dias", "Trimestre", "Semestre"] as const;
 
@@ -15,6 +27,7 @@ type Periodo = typeof periodos[number];
 interface DadoGrafico {
     data: string;
     mes: string;
+    dataReferencia: Date;
     lancadas: number;
     validadas: number;
     divergencias: number;
@@ -30,42 +43,50 @@ const formatarMoeda = (valor: number) =>
 
 const gerarDadosDiarios = (): DadoGrafico[] => {
     const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const inicio = new Date(
+        hoje.getFullYear(),
+        hoje.getMonth() - 6,
+        1
+    );
+
     const dados: DadoGrafico[] = [];
 
-    // Gera dados fictícios dos últimos 6 meses.
-    for (let deslocamento = 5; deslocamento >= 0; deslocamento--) {
-        const dataBase = new Date(
-            hoje.getFullYear(),
-            hoje.getMonth() - deslocamento,
-            1
+    // Gera dados fictícios desde o início do semestre até hoje.
+    for (
+        let dataAtual = new Date(inicio);
+        dataAtual <= hoje;
+        dataAtual.setDate(dataAtual.getDate() + 1)
+    ) {
+        const dataReferencia = new Date(dataAtual);
+
+        const dia = dataAtual.getDate();
+        const mes = dataAtual.getMonth();
+        const ano = dataAtual.getFullYear();
+
+        const variacao = (dia * 17 + (mes + 1) * 13) % 25;
+
+        const lancadas = 35 + variacao;
+        const validadas = Math.round(lancadas * 0.95);
+
+        const divergencias = Math.max(
+            1,
+            Math.round(lancadas * 0.035)
         );
 
-        const ano = dataBase.getFullYear();
-        const mes = dataBase.getMonth();
-        const ultimoDia = new Date(ano, mes + 1, 0).getDate();
-
-        for (let dia = 1; dia <= ultimoDia; dia++) {
-            const variacao = (dia * 17 + (mes + 1) * 13) % 25;
-
-            const lancadas = 35 + variacao;
-            const validadas = Math.round(lancadas * 0.95);
-            const divergencias = Math.max(
-                1,
-                Math.round(lancadas * 0.035)
-            );
-
-            dados.push({
-                data: `${String(dia).padStart(2, "0")}/${String(mes + 1).padStart(2, "0")}`,
-                mes: dataBase.toLocaleDateString("pt-BR", {
-                    month: "long",
-                }),
-                lancadas,
-                validadas,
-                divergencias,
-                impacto: divergencias * (1200 + variacao * 35),
-                meta: 45,
-            });
-        }
+        dados.push({
+            data: `${String(dia).padStart(2, "0")}/${String(mes + 1).padStart(2, "0")}`,
+            mes: dataAtual.toLocaleDateString("pt-BR", {
+                month: "long",
+            }),
+            dataReferencia: new Date(ano, mes, dia),
+            lancadas,
+            validadas,
+            divergencias,
+            impacto: divergencias * (1200 + variacao * 35),
+            meta: 45,
+        });
     }
 
     return dados;
@@ -79,37 +100,39 @@ export default function PainelExecutivo() {
 
     const dadosFiltrados = useMemo(() => {
         const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        const inicio = new Date(hoje);
 
         if (periodoSelecionado === "Últimos 30 dias") {
-            const diasNoMes = new Date(
-                hoje.getFullYear(),
-                hoje.getMonth() + 1,
-                0
-            ).getDate();
-
-            return dadosDiarios.filter((dado) => {
-                const dia = Number(dado.data.split("/")[0]);
-                const mes = Number(dado.data.split("/")[1]);
-
-                return (
-                    dia >= 1 &&
-                    dia <= diasNoMes &&
-                    mes === hoje.getMonth() + 1
-                );
-            });
+            // Inclui hoje e os 29 dias anteriores.
+            inicio.setDate(inicio.getDate() - 29);
+        } else if (periodoSelecionado === "Trimestre") {
+            inicio.setMonth(inicio.getMonth() - 3);
+        } else {
+            inicio.setMonth(inicio.getMonth() - 6);
         }
 
-        const quantidadeMeses =
-            periodoSelecionado === "Trimestre" ? 2 : 6;
+        const dadosPeriodo = dadosDiarios.filter((dado) => {
+            return (
+                dado.dataReferencia >= inicio &&
+                dado.dataReferencia <= hoje
+            );
+        });
 
-        const dadosPeriodo = dadosDiarios.slice(
-            -quantidadeMeses * 31
-        );
+        // Últimos 30 dias: mantém a visualização diária.
+        if (periodoSelecionado === "Últimos 30 dias") {
+            return dadosPeriodo;
+        }
 
+        // Trimestre e Semestre: agrupam os dados por mês.
         const agrupados = new Map<string, DadoGrafico>();
 
         dadosPeriodo.forEach((dado) => {
-            const chave = dado.mes;
+            const ano = dado.dataReferencia.getFullYear();
+            const mes = dado.dataReferencia.getMonth();
+
+            const chave = `${ano}-${mes}`;
 
             const existente = agrupados.get(chave);
 
@@ -122,7 +145,10 @@ export default function PainelExecutivo() {
             } else {
                 agrupados.set(chave, {
                     ...dado,
-                    data: dado.mes,
+                    data: dado.dataReferencia.toLocaleDateString("pt-BR", {
+                        month: "short",
+                        year: "2-digit",
+                    }),
                 });
             }
         });
@@ -157,6 +183,9 @@ export default function PainelExecutivo() {
         month: "long",
         year: "numeric",
     });
+
+    const dataAtualFormatada =
+        dataAtual.charAt(0).toUpperCase() + dataAtual.slice(1);
 
     const cards = [
         {
@@ -201,7 +230,6 @@ export default function PainelExecutivo() {
         },
     ];
 
-
     return (
         <DefaultLayout>
             <div className="painel-executivo container-fluid py-4 px-4">
@@ -214,13 +242,12 @@ export default function PainelExecutivo() {
                         </h1>
 
                         <div className="painel-info d-flex align-items-center gap-2 mb-1">
-                            <i className="bi bi-calendar3"></i>
-                            <span>{dataAtual} •</span>
+                            <span>{dataAtualFormatada} •</span>
                         </div>
 
                         <div className="painel-info d-flex align-items-center gap-2">
-                            <i className="bi bi-building"></i>
-                            <span>Loja Bom Preço - São Paulo, SP</span>
+                            <FontAwesomeIcon icon={faBuilding} />
+                            <IdentificacaoLoja />
                         </div>
                     </div>
 
@@ -232,8 +259,9 @@ export default function PainelExecutivo() {
                                     key={periodo}
                                     type="button"
                                     onClick={() => setPeriodoSelecionado(periodo)}
-                                    className={`btn btn-sm filtro-btn ${periodoSelecionado === periodo ? "ativo" : ""
-                                        }`}
+                                    className={`btn btn-sm filtro-btn ${
+                                        periodoSelecionado === periodo ? "ativo" : ""
+                                    }`}
                                 >
                                     {index === 0 && (
                                         <i className="bi bi-calendar3 me-1"></i>
@@ -263,7 +291,6 @@ export default function PainelExecutivo() {
                     </div>
 
                 </div>
-
 
                 <div className="row g-3 mb-5">
 

@@ -25,9 +25,11 @@
     margin: 0 0 0.5rem;
 }
 
-.subtitulo {
-    font-size: 0.8rem;
-    color: #414945;
+.espacoSubtitulo{
+    display: flex;
+    gap: .5rem ;
+    color:#4a4a4a;
+    font-size: .8rem;
 }
 
 .iconeUpload {

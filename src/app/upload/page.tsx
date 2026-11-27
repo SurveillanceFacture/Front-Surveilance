@@ -6,7 +6,8 @@ import type { ChangeEvent, DragEvent } from "react";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import styles from "./upload.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFileArrowUp, faFile, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faFileArrowUp, faFile, faTrash, faBuilding } from "@fortawesome/free-solid-svg-icons";
+import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
 
 const tipologias = [
     "NF-e • Mod 55",
@@ -167,9 +168,11 @@ export default function Upload() {
                         Upload de arquivos XML
                     </h1>
 
-                    <span className={styles.subtitulo}>
-                        Rede Bom Preço - São Paulo, SP
-                    </span>
+                    <div className={styles.espacoSubtitulo}>
+                        <FontAwesomeIcon icon={faBuilding} />
+                        <IdentificacaoLoja />
+                    </div>
+
 
                 </header>
 
