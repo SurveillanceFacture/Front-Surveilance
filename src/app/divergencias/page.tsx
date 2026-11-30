@@ -1,288 +1,52 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import DefaultLayout from "@/components/layout/DefaultLayout";
-import "./DivergenciasXml.css";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
 import { useUser } from "@/contexts/UserContext";
 import { faBuilding } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
+import "./DivergenciasXml.css";
+
 import type {
-    Divergencia,
-    ItemNotaFiscalDto,
-    ItemMovimentacaoErpDto,
+    DivergenciaApiDto,
+    DivergenciaListaApiDto,
     GravidadeDivergencia,
     StatusDivergencia,
 } from "@/types/divergencias";
 
+import { divergenciasService } from "@/services/divergenciasService";
+
 const POR_PAGINA = 6;
 
-type DivergenciaMock = Divergencia & {
-    lojaId: string;
-};
-
-// Reproduz a lógica do CalculadoraImpactoService do backend.
-function calcularImpacto(
-    tipoDivergencia: string,
-    campoComparado: string,
-    itemXml: ItemNotaFiscalDto | null,
-    itemErp: ItemMovimentacaoErpDto | null
-): number {
-    if (tipoDivergencia === "ItemNaoLancadoNoErp" && itemXml) {
-        return Math.round(itemXml.quantidade * itemXml.valorUnitario * 100) / 100;
-    }
-
-    if (tipoDivergencia === "ItemSemNotaFiscal" && itemErp) {
-        return Math.round(itemErp.quantidade * itemErp.valorUnitario * 100) / 100;
-    }
-
-    if (!itemXml || !itemErp) return 0;
-
-    let valor = 0;
-
-    switch (campoComparado) {
-        case "ValorUnitario":
-            valor = Math.abs(itemXml.valorUnitario - itemErp.valorUnitario) * itemXml.quantidade;
-            break;
-        case "Quantidade":
-            valor = Math.abs(itemXml.quantidade - itemErp.quantidade) * itemXml.valorUnitario;
-            break;
-        case "NCM":
-        case "CFOP":
-            valor = itemXml.quantidade * itemXml.valorUnitario;
-            break;
-        case "Unidade":
-        case "CodigoProduto":
-        default:
-            valor = 0;
-            break;
-    }
-
-    return Math.round(valor * 100) / 100;
-}
-
-function criarItem(
-    numero: number,
-    ean: string,
-    quantidade: number,
-    valorUnitario: number,
-    ncm = "22030000",
-    cfop = "5102",
-    unidade = "UN"
-): ItemNotaFiscalDto {
-    return {
-        numeroItem: numero,
-        codigoProduto: ean,
-        ean,
-        NCM: ncm,
-        CFOP: cfop,
-        descricao: `Produto ${numero}`,
-        unidade,
-        quantidade,
-        valorUnitario,
-        valorTotal: quantidade * valorUnitario,
-    };
-}
-
-function criarItemErp(
-    xml: ItemNotaFiscalDto,
-    quantidade = xml.quantidade,
-    valorUnitario = xml.valorUnitario,
-    ncm = xml.NCM,
-    cfop = xml.CFOP,
-    unidade = xml.unidade
-): ItemMovimentacaoErpDto {
-    return {
-        codigoProduto: xml.codigoProduto,
-        ean: xml.ean,
-        quantidade,
-        valorUnitario,
-        valorTotal: quantidade * valorUnitario,
-        NCM: ncm,
-        CFOP: cfop,
-        unidade,
-    };
-}
-
-type ConfiguracaoMock = {
-    id: number;
-    ean: string;
-    tipo: string;
-    campo: string;
-    xml: ItemNotaFiscalDto | null;
-    erp: ItemMovimentacaoErpDto | null;
-    valorXml: string | null;
-    valorERP: string | null;
-    gravidade: GravidadeDivergencia;
-    status: StatusDivergencia;
-    descricao: string;
-    acao: string;
-    data: string;
-    observacao?: string;
-};
-
-function criarDivergencia(config: ConfiguracaoMock): Divergencia {
-    const impacto = calcularImpacto(
-        config.tipo,
-        config.campo,
-        config.xml,
-        config.erp
-    );
-
-    return {
-        divergenciaId: `a1000000-0000-4000-8000-${String(config.id).padStart(12, "0")}`,
-        comparacaoId: 1000 + config.id,
-        numeroItem: config.xml?.numeroItem ?? null,
-        codigoProduto: config.xml?.codigoProduto ?? config.erp?.codigoProduto ?? null,
-        ean: config.ean || null,
-        tipoDivergencia: config.tipo,
-        campoComparado: config.campo,
-        valorXml: config.valorXml,
-        valorERP: config.valorERP,
-        gravidade: config.gravidade,
-        impactoFinanceiro: impacto,
-        status: config.status,
-        descricao: config.descricao,
-        acaoRecomendada: config.acao,
-        dataDeteccao: config.data,
-        chaveDocumento: `352611123456780001905500100000${String(config.id).padStart(6, "0")}100000${String(config.id).padStart(6, "0")}`,
-        resolvidoPorUsuarioId: config.status >= 3
-            ? "b1000001-0000-4000-8000-000000000001"
-            : null,
-        dataResolucao: config.status >= 3 ? "2026-11-26T12:00:00Z" : null,
-        observacao: config.observacao ?? null,
-    };
-}
-
-const xml1 = criarItem(1, "7891000100103", 10, 25);
-const xml2 = criarItem(2, "7891234567890", 15, 12);
-const xml3 = criarItem(3, "7894561237890", 20, 8.5);
-const xml4 = criarItem(4, "7896543210987", 5, 100);
-const xml5 = criarItem(5, "7891112223334", 50, 10);
-const xml6 = criarItem(6, "7892223334445", 10, 98.7);
-const xml7 = criarItem(7, "7893334445556", 8, 15);
-const xml8 = criarItem(8, "7894445556667", 12, 30);
-const xml9 = criarItem(9, "7895556667778", 6, 45);
-const xml10 = criarItem(10, "7896667778889", 4, 120);
-const xml11 = criarItem(11, "7897778889990", 19, 35);
-const xml12 = criarItem(12, "7898889990001", 7, 30);
-
-const dadosIniciais: Divergencia[] = [
-    criarDivergencia({
-        id: 1, ean: xml1.ean, tipo: "DivergenciaCampo", campo: "ValorUnitario",
-        xml: xml1, erp: criarItemErp(xml1, 10, 20),
-        valorXml: "25,00", valorERP: "20,00", gravidade: "Critica", status: 1,
-        descricao: "O valor unitário do produto no XML diverge do valor registrado no ERP.",
-        acao: "Conferir o preço negociado com o fornecedor.",
-        data: "2026-11-27T08:00:00Z",
-    }),
-    criarDivergencia({
-        id: 2, ean: xml2.ean, tipo: "DivergenciaCampo", campo: "Quantidade",
-        xml: xml2, erp: criarItemErp(xml2, 10, 12),
-        valorXml: "15", valorERP: "10", gravidade: "Alta", status: 2,
-        descricao: "A quantidade informada no XML difere da quantidade registrada no ERP.",
-        acao: "Conferir a entrada da mercadoria e o lançamento no sistema.",
-        data: "2026-11-27T07:30:00Z",
-    }),
-    criarDivergencia({
-        id: 3, ean: xml3.ean, tipo: "DivergenciaCampo", campo: "CFOP",
-        xml: xml3, erp: criarItemErp(xml3, 20, 8.5, xml3.NCM, "5405"),
-        valorXml: "5102", valorERP: "5405", gravidade: "Critica", status: 1,
-        descricao: "O CFOP informado no XML diverge do código registrado no ERP.",
-        acao: "Validar a natureza da operação e o enquadramento fiscal.",
-        data: "2026-11-26T14:20:00Z",
-    }),
-    criarDivergencia({
-        id: 4, ean: xml4.ean, tipo: "DivergenciaCampo", campo: "NCM",
-        xml: xml4, erp: criarItemErp(xml4, 5, 100, "22021000", "5102"),
-        valorXml: "22030000", valorERP: "22021000", gravidade: "Critica", status: 1,
-        descricao: "A classificação fiscal do produto apresenta divergência.",
-        acao: "Solicitar validação da classificação fiscal do produto.",
-        data: "2026-11-26T11:15:00Z",
-    }),
-    criarDivergencia({
-        id: 5, ean: xml5.ean, tipo: "DivergenciaCampo", campo: "Quantidade",
-        xml: xml5, erp: criarItemErp(xml5, 55, 10),
-        valorXml: "50", valorERP: "55", gravidade: "Media", status: 3,
-        descricao: "A quantidade comercial apresenta diferença entre as fontes.",
-        acao: "Conferir os registros de recebimento.",
-        data: "2026-11-25T10:00:00Z",
-        observacao: "Diferença conferida e corrigida.",
-    }),
-    criarDivergencia({
-        id: 6, ean: xml6.ean, tipo: "DivergenciaCampo", campo: "ValorUnitario",
-        xml: xml6, erp: criarItemErp(xml6, 10, 134.2),
-        valorXml: "98,70", valorERP: "134,20", gravidade: "Alta", status: 1,
-        descricao: "O valor unitário comercial apresenta diferença entre XML e ERP.",
-        acao: "Conferir o preço negociado e o valor registrado na entrada.",
-        data: "2026-11-24T13:00:00Z",
-    }),
-    criarDivergencia({
-        id: 7, ean: xml7.ean, tipo: "DivergenciaCampo", campo: "Unidade",
-        xml: xml7, erp: criarItemErp(xml7, 8, 15, xml7.NCM, xml7.CFOP, "CX"),
-        valorXml: "UN", valorERP: "CX", gravidade: "Baixa", status: 4,
-        descricao: "A unidade de medida apresenta diferença entre XML e ERP.",
-        acao: "Verificar a unidade de medida cadastrada para o produto.",
-        data: "2026-11-23T15:30:00Z",
-        observacao: "Diferença justificada após conferência.",
-    }),
-    criarDivergencia({
-        id: 8, ean: xml8.ean, tipo: "ItemNaoLancadoNoErp", campo: "CodigoProduto",
-        xml: xml8, erp: null,
-        valorXml: "12 unidades", valorERP: null, gravidade: "Critica", status: 1,
-        descricao: "O item presente no XML não foi localizado na movimentação do ERP.",
-        acao: "Verificar se o item foi recebido e lançado corretamente.",
-        data: "2026-11-23T08:45:00Z",
-    }),
-    criarDivergencia({
-        id: 9, ean: xml9.ean, tipo: "ItemSemNotaFiscal", campo: "CodigoProduto",
-        xml: null, erp: criarItemErp(xml9, 6, 45),
-        valorXml: null, valorERP: "6 unidades", gravidade: "Alta", status: 2,
-        descricao: "Foi localizado um item no ERP sem correspondência no XML.",
-        acao: "Verificar a origem do lançamento no sistema.",
-        data: "2026-11-22T10:10:00Z",
-    }),
-    criarDivergencia({
-        id: 10, ean: xml10.ean, tipo: "DivergenciaCampo", campo: "ValorUnitario",
-        xml: xml10, erp: criarItemErp(xml10, 4, 95),
-        valorXml: "120,00", valorERP: "95,00", gravidade: "Critica", status: 1,
-        descricao: "O valor unitário do produto apresenta diferença.",
-        acao: "Conferir o preço registrado na nota e no ERP.",
-        data: "2026-11-21T16:00:00Z",
-    }),
-    criarDivergencia({
-        id: 11, ean: xml11.ean, tipo: "DivergenciaCampo", campo: "Quantidade",
-        xml: xml11, erp: criarItemErp(xml11, 20, 35),
-        valorXml: "19", valorERP: "20", gravidade: "Baixa", status: 3,
-        descricao: "A quantidade tributável apresenta diferença entre as fontes.",
-        acao: "Conferir a unidade de medida e a quantidade registrada.",
-        data: "2026-11-20T09:30:00Z",
-        observacao: "Quantidade ajustada após conferência.",
-    }),
-    criarDivergencia({
-        id: 12, ean: xml12.ean, tipo: "DivergenciaCampo", campo: "NCM",
-        xml: xml12, erp: criarItemErp(xml12, 7, 30, "61091000"),
-        valorXml: "22030000", valorERP: "61091000", gravidade: "Media", status: 2,
-        descricao: "A classificação NCM do produto apresenta divergência.",
-        acao: "Solicitar validação da classificação fiscal.",
-        data: "2026-11-19T14:45:00Z",
-    }),
-];
+type ModalAcao = "resolver" | "justificar" | null;
 
 const opcoesGravidade: Array<"Todas" | GravidadeDivergencia> = [
-    "Todas", "Critica", "Alta", "Media", "Baixa",
+    "Todas",
+    "Critica",
+    "Alta",
+    "Media",
+    "Baixa",
 ];
 
 const opcoesStatus: Array<"Todos" | StatusDivergencia> = [
-    "Todos", 1, 2, 3, 4,
+    "Todos",
+    "Aberta",
+    "EmAnalise",
+    "Resolvida",
+    "Justificada",
 ];
 
-const moeda = (valor: number) =>
-    valor.toLocaleString("pt-BR", {
+const moeda = (valor: number | null) => {
+    if (valor === null) return "—";
+
+    return valor.toLocaleString("pt-BR", {
         style: "currency",
         currency: "BRL",
     });
+};
 
 const chaveCurta = (chave: string) =>
     `${chave.slice(0, 4)}...${chave.slice(-4)}`;
@@ -294,6 +58,7 @@ const nomeGravidade = (gravidade: GravidadeDivergencia) => {
         Alta: "Alta",
         Critica: "Crítica",
     };
+
     return nomes[gravidade];
 };
 
@@ -304,111 +69,220 @@ const classeGravidade = (gravidade: GravidadeDivergencia) => {
         Alta: "alta",
         Critica: "critica",
     };
+
     return classes[gravidade];
-};
-
-const nomeTipoDivergencia = (item: Divergencia) => {
-    if (item.tipoDivergencia === "ItemNaoLancadoNoErp") return "Item não lançado no ERP";
-    if (item.tipoDivergencia === "ItemSemNotaFiscal") return "Item sem nota fiscal";
-
-    const nomes: Record<string, string> = {
-        ValorUnitario: "Divergência de valores",
-        Quantidade: "Divergência de quantidade",
-        NCM: "Divergência cadastral",
-        CFOP: "Divergência tributária",
-        Unidade: "Divergência cadastral",
-        CodigoProduto: "Divergência cadastral",
-    };
-    return nomes[item.campoComparado] ?? "Divergência de dados";
 };
 
 const nomeStatus = (status: StatusDivergencia) => {
     const nomes: Record<StatusDivergencia, string> = {
-        1: "Aberta",
-        2: "Em análise",
-        3: "Resolvida",
-        4: "Justificada",
+        Aberta: "Aberta",
+        EmAnalise: "Em análise",
+        Resolvida: "Resolvida",
+        Justificada: "Justificada",
     };
+
     return nomes[status];
 };
 
 const classeStatus = (status: StatusDivergencia) => {
     const classes: Record<StatusDivergencia, string> = {
-        1: "ativo",
-        2: "revisao",
-        3: "resolvido",
-        4: "resolvido",
+        Aberta: "ativo",
+        EmAnalise: "revisao",
+        Resolvida: "resolvido",
+        Justificada: "resolvido",
     };
+
     return classes[status];
 };
 
-const montarPaginas = (atual: number, total: number): Array<number | string> => {
-    if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+const nomeTipoDivergencia = (campo: string) => {
+    const nomes: Record<string, string> = {
+        ValorUnitario: "Divergência de valores",
+        ValorTotal: "Divergência de valores",
+        Quantidade: "Divergência de quantidade",
+        DescricaoProduto: "Divergência cadastral",
+        CodigoProduto: "Divergência cadastral",
+        NCM: "Divergência tributária",
+        CFOP: "Divergência tributária",
+        Unidade: "Divergência cadastral",
+    };
+
+    return nomes[campo] ?? "Divergência de dados";
+};
+
+const montarPaginas = (
+    atual: number,
+    total: number
+): Array<number | string> => {
+    if (total <= 5) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+    }
 
     const paginas: Array<number | string> = [1];
+
     if (atual > 3) paginas.push("...e1");
 
-    for (let p = Math.max(2, atual - 1); p <= Math.min(total - 1, atual + 1); p++) {
+    for (
+        let p = Math.max(2, atual - 1);
+        p <= Math.min(total - 1, atual + 1);
+        p++
+    ) {
         paginas.push(p);
     }
 
     if (atual < total - 2) paginas.push("...e2");
+
     paginas.push(total);
 
     return paginas;
 };
 
 export default function DivergenciasXml() {
-    const {
-        lojas,
-        lojaSelecionada,
-        carregandoLojas,
-    } = useUser();
+    const { lojaSelecionada, carregandoLojas } = useUser();
 
-    const [dados, setDados] = useState<Divergencia[]>(dadosIniciais);
+    const [dados, setDados] = useState<DivergenciaListaApiDto[]>([]);
+    const [detalhe, setDetalhe] = useState<DivergenciaApiDto | null>(null);
+
+    const [carregando, setCarregando] = useState(true);
+    const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
+    const [processandoAcao, setProcessandoAcao] = useState(false);
+
+    const [erro, setErro] = useState("");
+    const [erroDetalhe, setErroDetalhe] = useState("");
+    const [erroAcao, setErroAcao] = useState("");
+
     const [busca, setBusca] = useState("");
-    const [gravidade, setGravidade] = useState<
-        "Todas" | GravidadeDivergencia
-    >("Todas");
-    const [status, setStatus] = useState<
-        "Todos" | StatusDivergencia
-    >("Todos");
+    const [gravidade, setGravidade] =
+        useState<"Todas" | GravidadeDivergencia>("Todas");
+
+    const [status, setStatus] =
+        useState<"Todos" | StatusDivergencia>("Todos");
+
     const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+    const filtrosAtivos =
+    busca.trim() !== "" ||
+    gravidade !== "Todas" ||
+    status !== "Todos";
     const [pagina, setPagina] = useState(1);
-    const [selecionadoId, setSelecionadoId] = useState("");
+
+    const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
     const [copiado, setCopiado] = useState(false);
 
-    // Distribui os mocks entre as lojas disponíveis.
-    const dadosComLoja = useMemo<DivergenciaMock[]>(() => {
-        if (lojas.length === 0) return [];
+    // Controle do modal de resolução e justificativa.
+    const [modalAcao, setModalAcao] = useState<ModalAcao>(null);
+    const [observacao, setObservacao] = useState("");
 
-        const lojasOrdenadas = [...lojas].sort((a, b) =>
-            a.lojaId.localeCompare(b.lojaId)
-        );
+    // Busca a listagem na API.
+    const carregarDivergencias = useCallback(async () => {
+        try {
+            setErro("");
 
-        return dados.map((item, index) => ({
-            ...item,
-            lojaId: lojasOrdenadas[index % lojasOrdenadas.length].lojaId,
-        }));
-    }, [dados, lojas]);
+            const resposta = await divergenciasService.listar(1, 20);
 
-    // Filtra pela loja selecionada.
-    // Quando não há loja selecionada, considera todas as lojas permitidas.
+            setDados(resposta.itens);
+        } catch (error) {
+            console.error("Erro ao carregar divergências:", error);
+            setErro("Não foi possível carregar as divergências.");
+        } finally {
+            setCarregando(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        carregarDivergencias();
+    }, [carregarDivergencias]);
+
+    // Filtra os registros pela loja selecionada.
     const dadosDaLoja = useMemo(() => {
-        if (!lojaSelecionada) return dadosComLoja;
+        if (!lojaSelecionada) return dados;
 
-        return dadosComLoja.filter(
+        return dados.filter(
             (item) => item.lojaId === lojaSelecionada.lojaId
         );
-    }, [dadosComLoja, lojaSelecionada]);
+    }, [dados, lojaSelecionada]);
 
-    // Atualiza seleção e paginação quando a loja muda.
+    // Mantém uma divergência selecionada.
     useEffect(() => {
-        setSelecionadoId(dadosDaLoja[0]?.divergenciaId ?? "");
-        setPagina(1);
-        setCopiado(false);
-    }, [lojaSelecionada?.lojaId, lojas]);
+        const primeiroId = dadosDaLoja[0]?.divergenciaId ?? null;
 
+        setSelecionadoId((atual) => {
+            if (
+                atual !== null &&
+                dadosDaLoja.some((item) => item.divergenciaId === atual)
+            ) {
+                return atual;
+            }
+
+            return primeiroId;
+        });
+
+        setPagina(1);
+    }, [lojaSelecionada?.lojaId, dadosDaLoja]);
+
+    // Busca os detalhes completos do registro selecionado.
+    const carregarDetalhe = useCallback(async (id: number) => {
+        try {
+            setCarregandoDetalhe(true);
+            setErroDetalhe("");
+
+            const resposta = await divergenciasService.obterPorId(id);
+
+            setDetalhe(resposta);
+        } catch (error) {
+            console.error("Erro ao carregar detalhes:", error);
+            setErroDetalhe(
+                "Não foi possível carregar os detalhes desta divergência."
+            );
+            setDetalhe(null);
+        } finally {
+            setCarregandoDetalhe(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (selecionadoId === null) {
+            setDetalhe(null);
+            setErroDetalhe("");
+            return;
+        }
+
+        let cancelado = false;
+
+        const buscar = async () => {
+            try {
+                setCarregandoDetalhe(true);
+                setErroDetalhe("");
+                setDetalhe(null);
+
+                const resposta =
+                    await divergenciasService.obterPorId(selecionadoId);
+
+                if (!cancelado) {
+                    setDetalhe(resposta);
+                }
+            } catch (error) {
+                console.error("Erro ao carregar detalhes:", error);
+
+                if (!cancelado) {
+                    setErroDetalhe(
+                        "Não foi possível carregar os detalhes desta divergência."
+                    );
+                }
+            } finally {
+                if (!cancelado) {
+                    setCarregandoDetalhe(false);
+                }
+            }
+        };
+
+        buscar();
+
+        return () => {
+            cancelado = true;
+        };
+    }, [selecionadoId]);
+
+    // Pesquisa e filtros.
     const filtrados = useMemo(() => {
         const termo = busca
             .trim()
@@ -417,21 +291,24 @@ export default function DivergenciasXml() {
 
         return dadosDaLoja.filter((item) => {
             const texto = [
-                nomeTipoDivergencia(item),
-                item.tipoDivergencia,
-                item.campoComparado,
-                item.codigoProduto ?? "",
+                item.codigo,
+                item.campo,
                 item.ean ?? "",
-                item.chaveDocumento,
-                item.descricao,
+                item.chaveAcesso,
+                item.numeroNota,
+                item.nomeEmitente ?? "",
+                item.cnpjEmitente ?? "",
+                item.numeroItem ?? "",
             ]
                 .join(" ")
                 .toLowerCase()
                 .replace(/[.\-/]/g, "");
 
             const okBusca = termo === "" || texto.includes(termo);
+
             const okGravidade =
                 gravidade === "Todas" || item.gravidade === gravidade;
+
             const okStatus =
                 status === "Todos" || item.status === status;
 
@@ -449,16 +326,22 @@ export default function DivergenciasXml() {
 
     const visiveis = filtrados.slice(inicio, inicio + POR_PAGINA);
 
+    // Seleciona um registro visível caso o atual deixe de aparecer nos filtros.
+    useEffect(() => {
+        if (
+            selecionadoId !== null &&
+            !filtrados.some((item) => item.divergenciaId === selecionadoId)
+        ) {
+            setSelecionadoId(visiveis[0]?.divergenciaId ?? null);
+        }
+    }, [filtrados, selecionadoId, visiveis]);
+
     const selecionado =
         dadosDaLoja.find(
-            (d) => d.divergenciaId === selecionadoId
+            (item) => item.divergenciaId === selecionadoId
         ) ?? null;
 
-    const maiorImpacto = Math.max(
-        ...dadosDaLoja.map((d) => d.impactoFinanceiro),
-        1
-    );
-
+    // Cards de resumo.
     const resumo = useMemo(
         () => [
             {
@@ -483,7 +366,7 @@ export default function DivergenciasXml() {
             {
                 rotulo: "Abertas",
                 valor: dadosDaLoja.filter(
-                    (d) => d.status === 1
+                    (d) => d.status === "Aberta"
                 ).length,
                 classe: "revisao",
             },
@@ -517,40 +400,103 @@ export default function DivergenciasXml() {
         setPagina(1);
     };
 
-    // Simulação local de início de análise.
-    const iniciarAnalise = () => {
-        if (!selecionado || selecionado.status !== 1) return;
-
-        setDados((atual) =>
-            atual.map((d) =>
-                d.divergenciaId === selecionado.divergenciaId
-                    ? { ...d, status: 2 }
-                    : d
-            )
-        );
-    };
-
-    const copiarChave = async () => {
-        if (!selecionado) return;
+    // Inicia a análise: Aberta -> EmAnalise.
+    const iniciarAnalise = async () => {
+        if (!selecionado || selecionado.status !== "Aberta") return;
 
         try {
-            await navigator.clipboard.writeText(
-                selecionado.chaveDocumento
+            setProcessandoAcao(true);
+            setErro("");
+
+            await divergenciasService.iniciarRevisao(
+                selecionado.divergenciaId
             );
 
+            await carregarDivergencias();
+            await carregarDetalhe(selecionado.divergenciaId);
+        } catch (error) {
+            console.error("Erro ao iniciar análise:", error);
+            setErro("Não foi possível iniciar a análise.");
+        } finally {
+            setProcessandoAcao(false);
+        }
+    };
+
+    // Abre o modal de resolver ou justificar.
+    const abrirModalAcao = (acao: Exclude<ModalAcao, null>) => {
+        setModalAcao(acao);
+        setObservacao("");
+        setErroAcao("");
+    };
+
+    const fecharModalAcao = () => {
+        if (processandoAcao) return;
+
+        setModalAcao(null);
+        setObservacao("");
+        setErroAcao("");
+    };
+
+    // Executa Resolver ou Justificar na API.
+    const executarAcao = async () => {
+        if (!selecionado || !modalAcao) return;
+
+        if (!observacao.trim()) {
+            setErroAcao("Informe uma observação antes de continuar.");
+            return;
+        }
+
+        try {
+            setProcessandoAcao(true);
+            setErroAcao("");
+
+            const id = selecionado.divergenciaId;
+
+            if (modalAcao === "resolver") {
+                await divergenciasService.resolver(
+                    id,
+                    observacao.trim()
+                );
+            } else {
+                await divergenciasService.justificar(
+                    id,
+                    observacao.trim()
+                );
+            }
+
+            // Atualiza listagem e detalhes após a resposta da API.
+            await carregarDivergencias();
+            await carregarDetalhe(id);
+
+            setModalAcao(null);
+            setObservacao("");
+        } catch (error) {
+            console.error("Erro ao atualizar divergência:", error);
+
+            setErroAcao(
+                "Não foi possível atualizar a divergência. Verifique se ela ainda está em análise e tente novamente."
+            );
+        } finally {
+            setProcessandoAcao(false);
+        }
+    };
+
+    // Copia a chave de acesso.
+    const copiarChave = async () => {
+        if (!detalhe) return;
+
+        try {
+            await navigator.clipboard.writeText(detalhe.chaveAcesso);
+
             setCopiado(true);
-            setTimeout(() => setCopiado(false), 1800);
-        } catch {
+            window.setTimeout(() => setCopiado(false), 1800);
+        } catch (error) {
+            console.error("Erro ao copiar chave:", error);
             setCopiado(false);
         }
     };
 
-    const filtrosAtivos =
-        busca !== "" ||
-        gravidade !== "Todas" ||
-        status !== "Todos";
-
-    if (carregandoLojas) {
+    if (carregandoLojas || carregando) {
         return (
             <DefaultLayout>
                 <div className="dx container-fluid py-4 px-4">
@@ -574,6 +520,12 @@ export default function DivergenciasXml() {
                     </div>
                 </div>
 
+                {erro && (
+                    <div className="alert alert-danger" role="alert">
+                        {erro}
+                    </div>
+                )}
+
                 <div className="row g-3 mb-4">
                     {resumo.map((item) => (
                         <div className="col-6 col-lg-3" key={item.rotulo}>
@@ -581,6 +533,7 @@ export default function DivergenciasXml() {
                                 <span className="dx-resumo-rotulo">
                                     {item.rotulo}
                                 </span>
+
                                 <strong className="dx-resumo-valor">
                                     {item.valor}
                                 </strong>
@@ -628,7 +581,9 @@ export default function DivergenciasXml() {
                         >
                             {opcoesGravidade.map((op) => (
                                 <option key={op} value={op}>
-                                    {op === "Todas" ? "Todas" : nomeGravidade(op)}
+                                    {op === "Todas"
+                                        ? "Todas"
+                                        : nomeGravidade(op)}
                                 </option>
                             ))}
                         </select>
@@ -684,6 +639,7 @@ export default function DivergenciasXml() {
                                                 <td colSpan={5}>
                                                     <div className="dx-vazio">
                                                         <i className="bi bi-inbox"></i>
+
                                                         <p className="mb-2">
                                                             Nenhuma divergência encontrada.
                                                         </p>
@@ -702,65 +658,56 @@ export default function DivergenciasXml() {
                                             </tr>
                                         )}
 
-                                        {visiveis.map((item) => {
-                                            const largura = Math.max(
-                                                8,
-                                                (item.impactoFinanceiro / maiorImpacto) * 100
-                                            );
+                                        {visiveis.map((item) => (
+                                            <tr
+                                                key={item.divergenciaId}
+                                                className={
+                                                    selecionadoId === item.divergenciaId
+                                                        ? "selecionada"
+                                                        : ""
+                                                }
+                                                onClick={() =>
+                                                    setSelecionadoId(item.divergenciaId)
+                                                }
+                                            >
+                                                <td>
+                                                    <span
+                                                        className={`dx-gravidade dx-gravidade-${classeGravidade(item.gravidade)}`}
+                                                    >
+                                                        <span className="dx-ponto"></span>
+                                                        {nomeGravidade(item.gravidade)}
+                                                    </span>
+                                                </td>
 
-                                            return (
-                                                <tr
-                                                    key={item.divergenciaId}
-                                                    className={
-                                                        selecionadoId === item.divergenciaId
-                                                            ? "selecionada"
-                                                            : ""
-                                                    }
-                                                    onClick={() =>
-                                                        setSelecionadoId(item.divergenciaId)
-                                                    }
-                                                >
-                                                    <td>
-                                                        <span
-                                                            className={`dx-gravidade dx-gravidade-${classeGravidade(item.gravidade)}`}
-                                                        >
-                                                            <span className="dx-ponto"></span>
-                                                            {nomeGravidade(item.gravidade)}
-                                                        </span>
-                                                    </td>
+                                                <td>
+                                                    <div className="dx-fornecedor">
+                                                        {nomeTipoDivergencia(item.campo)}
+                                                    </div>
 
-                                                    <td>
-                                                        <div className="dx-fornecedor">
-                                                            {nomeTipoDivergencia(item)}
-                                                        </div>
-                                                        <div className="dx-nf">
-                                                            {item.campoComparado || "Campo não informado"}
-                                                        </div>
-                                                    </td>
+                                                    <div className="dx-nf">
+                                                        {item.campo}
+                                                    </div>
+                                                </td>
 
-                                                    <td className="dx-mono">
-                                                        {chaveCurta(item.chaveDocumento)}
-                                                    </td>
+                                                <td className="dx-mono">
+                                                    {chaveCurta(item.chaveAcesso)}
+                                                </td>
 
-                                                    <td className="dx-mono">
-                                                        {item.numeroItem ?? "—"}
-                                                    </td>
+                                                <td className="dx-mono">
+                                                    {item.numeroItem ?? "—"}
+                                                </td>
 
-                                                    <td className="text-end">
-                                                        <div className="dx-impacto-valor">
-                                                            {moeda(item.impactoFinanceiro)}
-                                                        </div>
+                                                <td className="text-end">
+                                                    <div className="dx-impacto-valor">
+                                                        —
+                                                    </div>
 
-                                                        <div className="dx-impacto-barra">
-                                                            <span
-                                                                className={`dx-impacto-preenchimento dx-gravidade-${classeGravidade(item.gravidade)}`}
-                                                                style={{ width: `${largura}%` }}
-                                                            ></span>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
+                                                    <div className="dx-nf">
+                                                        Consultar detalhes
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
                                     </tbody>
                                 </table>
                             </div>
@@ -804,7 +751,10 @@ export default function DivergenciasXml() {
                                                 {p}
                                             </button>
                                         ) : (
-                                            <span key={p} className="dx-pag-reticencias">
+                                            <span
+                                                key={p}
+                                                className="dx-pag-reticencias"
+                                            >
                                                 …
                                             </span>
                                         )
@@ -836,140 +786,218 @@ export default function DivergenciasXml() {
 
                     <div className="col-12 col-xl-4">
                         <aside className="dx-detalhe">
-                            {selecionado ? (
+                            {carregandoDetalhe ? (
+                                <div className="dx-vazio">
+                                    <p className="mb-0">
+                                        Carregando detalhes...
+                                    </p>
+                                </div>
+                            ) : erroDetalhe ? (
+                                <div className="dx-vazio">
+                                    <p className="mb-2">{erroDetalhe}</p>
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm dx-btn-secundario"
+                                        onClick={() => {
+                                            if (selecionadoId !== null) {
+                                                carregarDetalhe(selecionadoId);
+                                            }
+                                        }}
+                                    >
+                                        Tentar novamente
+                                    </button>
+                                </div>
+                            ) : selecionado && detalhe ? (
                                 <>
                                     <div className="d-flex justify-content-between align-items-center mb-3">
                                         <span className="dx-detalhe-id">
-                                            #{selecionado.divergenciaId.slice(0, 8)}
+                                            #{detalhe.codigo}
                                             {" · "}
-                                            {nomeGravidade(selecionado.gravidade)}
+                                            {nomeGravidade(detalhe.gravidade)}
                                         </span>
 
                                         <span
-                                            className={`dx-status dx-status-${classeStatus(selecionado.status)}`}
+                                            className={`dx-status dx-status-${classeStatus(detalhe.status)}`}
                                         >
-                                            {nomeStatus(selecionado.status)}
+                                            {nomeStatus(detalhe.status)}
                                         </span>
                                     </div>
 
                                     <h2 className="dx-detalhe-titulo">
-                                        {nomeTipoDivergencia(selecionado)}
+                                        {nomeTipoDivergencia(detalhe.campo)}
                                     </h2>
 
                                     <div className="dx-nf mb-4">
-                                        Comparação #{selecionado.comparacaoId}
-                                        {selecionado.numeroItem !== null &&
-                                            ` · Item ${selecionado.numeroItem}`}
+                                        Comparação #{detalhe.comparacaoId}
+                                        {detalhe.numeroItem !== null &&
+                                            ` · Item ${detalhe.numeroItem}`}
                                     </div>
 
                                     <div className="dx-linha dx-linha-erro">
                                         <span>Valor no XML</span>
-                                        <strong>{selecionado.valorXml ?? "—"}</strong>
+                                        <strong>{detalhe.valorXml ?? "—"}</strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-ok">
                                         <span>Valor no ERP</span>
-                                        <strong>{selecionado.valorERP ?? "—"}</strong>
+                                        <strong>{detalhe.valorErp ?? "—"}</strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Campo comparado</span>
-                                        <strong>
-                                            {selecionado.campoComparado || "Não informado"}
-                                        </strong>
+                                        <strong>{detalhe.campo}</strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
-                                        <span>Impacto financeiro</span>
+                                        <span>Diferença</span>
                                         <strong className="dx-diferenca">
-                                            {moeda(selecionado.impactoFinanceiro)}
+                                            {moeda(detalhe.diferenca)}
                                         </strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Código do produto</span>
-                                        <strong>{selecionado.codigoProduto ?? "—"}</strong>
+                                        <strong>{detalhe.codigoProduto ?? "—"}</strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>EAN</span>
-                                        <strong>{selecionado.ean ?? "—"}</strong>
+                                        <strong>{detalhe.ean ?? "—"}</strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Chave de acesso</span>
                                         <strong className="dx-mono">
-                                            {chaveCurta(selecionado.chaveDocumento)}
+                                            {chaveCurta(detalhe.chaveAcesso)}
                                         </strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Data da detecção</span>
                                         <strong>
-                                            {new Date(selecionado.dataDeteccao).toLocaleDateString("pt-BR")}
+                                            {new Date(
+                                                detalhe.dataDeteccao
+                                            ).toLocaleDateString("pt-BR")}
                                         </strong>
                                     </div>
 
-                                    {selecionado.descricao && (
-                                        <div className="mt-3">
-                                            <span className="dx-filtros-label">Descrição</span>
-                                            <p className="mb-0 mt-2">
-                                                {selecionado.descricao}
-                                            </p>
-                                        </div>
-                                    )}
+                                    <div className="dx-linha dx-linha-simples">
+                                        <span>Nota fiscal</span>
+                                        <strong>
+                                            {detalhe.numeroNota} · Série {detalhe.serie}
+                                        </strong>
+                                    </div>
 
-                                    {selecionado.acaoRecomendada && (
-                                        <div className="mt-3">
-                                            <span className="dx-filtros-label">
-                                                Ação recomendada
-                                            </span>
-                                            <p className="mb-0 mt-2">
-                                                {selecionado.acaoRecomendada}
-                                            </p>
-                                        </div>
-                                    )}
+                                    <div className="dx-linha dx-linha-simples">
+                                        <span>Emitente</span>
+                                        <strong>
+                                            {detalhe.nomeEmitente ?? "—"}
+                                        </strong>
+                                    </div>
 
-                                    {selecionado.observacao && (
+                                    {detalhe.observacao && (
                                         <div className="mt-3">
                                             <span className="dx-filtros-label">
                                                 Observação
                                             </span>
+
                                             <p className="mb-0 mt-2">
-                                                {selecionado.observacao}
+                                                {detalhe.observacao}
                                             </p>
                                         </div>
                                     )}
 
-                                    <div className="row g-2 mt-3">
-                                        <div className="col-6">
-                                            <button
-                                                type="button"
-                                                className="btn dx-btn-secundario w-100"
-                                                onClick={iniciarAnalise}
-                                                disabled={selecionado.status !== 1}
-                                            >
-                                                Iniciar análise
-                                            </button>
-                                        </div>
+                                    {detalhe.historico?.length > 0 && (
+                                        <div className="mt-3">
+                                            <span className="dx-filtros-label">
+                                                Histórico
+                                            </span>
 
-                                        <div className="col-6">
+                                            {detalhe.historico.map((registro, index) => (
+                                                <div
+                                                    key={`${registro.dataAlteracao}-${index}`}
+                                                    className="mt-2"
+                                                >
+                                                    <strong>
+                                                        {nomeStatus(registro.statusAnterior)}
+                                                        {" → "}
+                                                        {nomeStatus(registro.statusNovo)}
+                                                    </strong>
+
+                                                    <p className="mb-0">
+                                                        {registro.usuario}
+                                                        {" · "}
+                                                        {new Date(
+                                                            registro.dataAlteracao
+                                                        ).toLocaleString("pt-BR")}
+                                                    </p>
+
+                                                    {registro.observacao && (
+                                                        <p className="mb-0">
+                                                            {registro.observacao}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    <div className="row g-2 mt-3">
+                                        {detalhe.status === "Aberta" && (
+                                            <div className="col-12">
+                                                <button
+                                                    type="button"
+                                                    className="btn dx-btn-secundario w-100"
+                                                    onClick={iniciarAnalise}
+                                                    disabled={processandoAcao}
+                                                >
+                                                    {processandoAcao
+                                                        ? "Processando..."
+                                                        : "Iniciar análise"}
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {detalhe.status === "EmAnalise" && (
+                                            <>
+                                                <div className="col-6">
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-success w-100"
+                                                        onClick={() =>
+                                                            abrirModalAcao("resolver")
+                                                        }
+                                                        disabled={processandoAcao}
+                                                    >
+                                                        Resolver
+                                                    </button>
+                                                </div>
+
+                                                <div className="col-6">
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-outline-warning w-100"
+                                                        onClick={() =>
+                                                            abrirModalAcao("justificar")
+                                                        }
+                                                        disabled={processandoAcao}
+                                                    >
+                                                        Justificar
+                                                    </button>
+                                                </div>
+                                            </>
+                                        )}
+
+                                        <div className="col-12">
                                             <button
                                                 type="button"
                                                 className="btn dx-btn-secundario w-100"
                                                 onClick={copiarChave}
                                             >
-                                                {copiado ? (
-                                                    <>
-                                                        <i className="bi bi-check2 me-1"></i>
-                                                        Copiada
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="bi bi-clipboard me-1"></i>
-                                                        Copiar chave
-                                                    </>
-                                                )}
+                                                {copiado
+                                                    ? "Chave copiada!"
+                                                    : "Copiar chave"}
                                             </button>
                                         </div>
                                     </div>
@@ -977,6 +1005,7 @@ export default function DivergenciasXml() {
                             ) : (
                                 <div className="dx-vazio">
                                     <i className="bi bi-hand-index"></i>
+
                                     <p className="mb-0">
                                         Selecione uma divergência para ver os detalhes.
                                     </p>
@@ -985,6 +1014,102 @@ export default function DivergenciasXml() {
                         </aside>
                     </div>
                 </div>
+
+                {/* Modal de resolução ou justificativa */}
+                {modalAcao && (
+                    <div
+                        className="dx-modal-overlay"
+                        onMouseDown={(e) => {
+                            if (e.target === e.currentTarget) {
+                                fecharModalAcao();
+                            }
+                        }}
+                    >
+                        <div
+                            className="dx-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="dx-modal-titulo"
+                        >
+                            <h3 id="dx-modal-titulo">
+                                {modalAcao === "resolver"
+                                    ? "Resolver divergência"
+                                    : "Justificar divergência"}
+                            </h3>
+
+                            <p>
+                                {modalAcao === "resolver"
+                                    ? "Descreva o que foi feito para resolver esta divergência."
+                                    : "Informe o motivo pelo qual esta divergência está sendo justificada."}
+                            </p>
+
+                            <label
+                                htmlFor="dx-observacao"
+                                className="form-label"
+                            >
+                                Observação
+                            </label>
+
+                            <textarea
+                                id="dx-observacao"
+                                className="form-control"
+                                rows={4}
+                                value={observacao}
+                                onChange={(e) => {
+                                    setObservacao(e.target.value);
+                                    setErroAcao("");
+                                }}
+                                placeholder="Digite a observação..."
+                                disabled={processandoAcao}
+                                maxLength={1000}
+                            />
+
+                            <div className="text-end mt-1">
+                                <small className="text-muted">
+                                    {observacao.length}/1000
+                                </small>
+                            </div>
+
+                            {erroAcao && (
+                                <div
+                                    className="text-danger mt-2"
+                                    role="alert"
+                                >
+                                    {erroAcao}
+                                </div>
+                            )}
+
+                            <div className="d-flex justify-content-end gap-2 mt-3">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={fecharModalAcao}
+                                    disabled={processandoAcao}
+                                >
+                                    Cancelar
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className={`btn ${
+                                        modalAcao === "resolver"
+                                            ? "btn-success"
+                                            : "btn-warning"
+                                    }`}
+                                    onClick={executarAcao}
+                                    disabled={
+                                        processandoAcao ||
+                                        !observacao.trim()
+                                    }
+                                >
+                                    {processandoAcao
+                                        ? "Enviando..."
+                                        : "Confirmar"}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </DefaultLayout>
     );

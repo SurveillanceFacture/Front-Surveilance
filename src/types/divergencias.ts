@@ -1,35 +1,109 @@
-// Valores textuais compatíveis com o enum do backend.
-export type GravidadeDivergencia = "Baixa" | "Media" | "Alta" | "Critica";
-export type StatusDivergencia = 1 | 2 | 3 | 4;
+// Valores textuais compatíveis com os enums do backend.
+export type GravidadeDivergencia =
+    | "Baixa"
+    | "Media"
+    | "Alta"
+    | "Critica";
 
-// Estrutura correspondente ao DivergenciasDto.
-export type DivergenciasDto = {
+export type StatusDivergencia =
+    | "Aberta"
+    | "EmAnalise"
+    | "Resolvida"
+    | "Justificada";
+
+// Histórico de alterações da divergência.
+export type HistoricoDivergenciaDto = {
+    statusAnterior: StatusDivergencia;
+    statusNovo: StatusDivergencia;
+    usuario: string;
+    observacao: string | null;
+    dataAlteracao: string;
+};
+
+// Contrato retornado pela API.
+export type DivergenciaApiDto = {
+    divergenciaId: number;
+    codigo: string;
     comparacaoId: number;
+    lojaId: string;
+    lojaRazaoSocial: string;
+
+    gravidade: GravidadeDivergencia;
+    status: StatusDivergencia;
+
+    campo: string;
     numeroItem: number | null;
     codigoProduto: string | null;
-    tipoDivergencia: string;
-    acaoRecomendada: string;
-    descricao: string;
     ean: string | null;
+
+    valorXml: string | null;
+    valorErp: string | null;
+    diferenca: number | null;
+
+    numeroNota: number;
+    serie: number;
+    valorTotalNota: number;
+
+    cnpjEmitente: string | null;
+    nomeEmitente: string | null;
+    chaveAcesso: string;
+    cfop: string | null;
+
+    dataDeteccao: string;
+    dataResolucao: string | null;
+    observacao: string | null;
+
+    transcricao: string | null;
+    transcricaoGeradaPorIa: boolean;
+
+    historico: HistoricoDivergenciaDto[];
+};
+
+// Modelo utilizado pela interface após adaptar o retorno da API.
+export type Divergencia = {
+    divergenciaId: number;
+    codigo: string;
+    comparacaoId: number;
+    lojaId: string;
+
+    gravidade: GravidadeDivergencia;
+    status: StatusDivergencia;
+
     campoComparado: string;
+    tipoDivergencia: string;
+
+    numeroItem: number | null;
+    codigoProduto: string | null;
+    ean: string | null;
+
     valorXml: string | null;
     valorERP: string | null;
-    gravidade: GravidadeDivergencia;
-    impactoFinanceiro: number;
-    dataDeteccao: string;
-};
+    impactoFinanceiro: number | null;
 
-// Dados adicionais usados somente para a apresentação da tela.
-// Não fazem parte do DivergenciasDto enviado pelo backend.
-export type Divergencia = DivergenciasDto & {
-    divergenciaId: string;
-    status: StatusDivergencia;
     chaveDocumento: string;
-    observacao: string | null;
-    resolvidoPorUsuarioId: string | null;
+    numeroNota: number;
+    serie: number;
+    valorTotalNota: number;
+
+    nomeEmitente: string | null;
+    cnpjEmitente: string | null;
+    cfop: string | null;
+
+    dataDeteccao: string;
     dataResolucao: string | null;
+    observacao: string | null;
+
+    transcricao: string | null;
+    transcricaoGeradaPorIa: boolean;
+
+    historico: HistoricoDivergenciaDto[];
+
+    // Campos opcionais de apresentação, caso sejam fornecidos futuramente.
+    descricao?: string;
+    acaoRecomendada?: string;
 };
 
+// Mantidos para compatibilidade com outros componentes do projeto.
 export type ItemNotaFiscalDto = {
     numeroItem: number;
     codigoProduto: string;
@@ -52,4 +126,33 @@ export type ItemMovimentacaoErpDto = {
     NCM: string;
     valorUnitario: number;
     valorTotal: number;
+};
+
+
+// Contrato específico da listagem.
+export type DivergenciaListaApiDto = {
+    divergenciaId: number;
+    codigo: string;
+    comparacaoId: number;
+    lojaId: string;
+    gravidade: GravidadeDivergencia;
+    status: StatusDivergencia;
+    campo: string;
+    numeroItem: number | null;
+    ean: string | null;
+    numeroNota: number;
+    cnpjEmitente: string;
+    nomeEmitente: string;
+    chaveAcesso: string;
+    cfop: string;
+    dataDeteccao: string;
+};
+
+// Resposta paginada da API.
+export type RespostaPaginada<T> = {
+    itens: T[];
+    pagina: number;
+    tamanho: number;
+    total: number;
+    totalPaginas: number;
 };
