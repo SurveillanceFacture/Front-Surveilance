@@ -1,152 +1,508 @@
-import type { ReactNode } from "react";
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-    faArrowUpRightFromSquare,
     faBuilding,
-    faCheck,
-    faLink,
-    faScroll,
     faShieldHalved,
-    faWandMagicSparkles,
-    type IconDefinition,
+    faArrowLeft,
+    faFileInvoice,
 } from "@fortawesome/free-solid-svg-icons";
+
 import DefaultLayout from "@/components/layout/DefaultLayout";
-import "./Diagnostico.css";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import { useDiagnostico } from "@/hooks/useDiagnostico";
 
-type Severidade = "critico" | "aviso";
-type VarianteBotao = "primario" | "secundario" | "confirmar";
+import type { Diagnostico as DiagnosticoType } from "@/interfaces/IDiagnostico";
 
-type Acao = {
-    label: string;
-    icon: IconDefinition;
-    variante: VarianteBotao;
-};
+import "./Diagnostico.css";
 
-type Apontamento = {
-    id: string;
-    titulo: string;
-    severidade: Severidade;
-    badge: string;
-    referencia: string;
-    descricao: ReactNode;
-    acoes: Acao[];
-};
+function formatarData(data: string) {
+    return new Date(data).toLocaleString("pt-BR");
+}
 
-const apontamentos: Apontamento[] = [
-    {
-        id: "icms-st",
-        titulo: "Discrepância no Cálculo de ICMS-ST (Linha 14 XML vs Linha 14 JSON)",
-        severidade: "critico",
-        badge: "Crítico",
-        referencia: "Regra Fiscal SEFAZ: Rejeição 539",
-        descricao: (
-            <>
-                O XML original declara <code>&lt;vBCST&gt;0.00&lt;/vBCST&gt;</code> com Código de
-                Situação Tributária (CST) 010, porém a legislação do estado de destino e o regime da
-                contraparte estipulam Base de Cálculo de Substituição Tributária de{" "}
-                <strong>R$ 12.450,00</strong>. Há iminência de bloqueio imediato na validação e multa
-                sobre diferencial de alíquota.
-            </>
-        ),
-        acoes: [
-            { label: "Aplicar Correção Automática no JSON", icon: faWandMagicSparkles, variante: "primario" },
-            { label: "Ver Norma Tributária (Convênio ICMS 142/18)", icon: faScroll, variante: "secundario" },
-        ],
-    },
-    {
-        id: "ean-gtin",
-        titulo: "Incompatibilidade de Código EAN/GTIN do Produto (Linha 16 XML)",
-        severidade: "critico",
-        badge: "Crítico",
-        referencia: "Validação de Catálogo ERP: Item #40921",
-        descricao: (
-            <>
-                A tag <code>&lt;cEAN&gt;SEM GTIN&lt;/cEAN&gt;</code> informada pelo fornecedor diverge
-                do cadastro oficial mantido no ERP Soberania, no qual o produto possui código global
-                registrado <strong>7891000315482</strong>. O faturamento sem GTIN poderá gerar
-                penalidades na emissão de contra-nota.
-            </>
-        ),
-        acoes: [
-            { label: "Vincular ao Cadastro Oficial", icon: faLink, variante: "primario" },
-            { label: "Abrir Ficha de Produto", icon: faArrowUpRightFromSquare, variante: "secundario" },
-        ],
-    },
-    {
-        id: "timestamp",
-        titulo: "Divergência de Timestamp de Emissão (ISO 8601 vs UTC-3) (Linha 22)",
-        severidade: "aviso",
-        badge: "Aviso",
-        referencia: "Padrão Temporal: Horário de Brasília",
-        descricao: (
-            <>
-                O formato no XML não possui offset de fuso horário explicitado (
-                <code>&lt;dhEmi&gt;2025-02-23T14:30:00&lt;/dhEmi&gt;</code>). A camada de inteligência
-                do ERP inferiu o fuso oficial de Brasília (<code>-03:00</code>), salvaguardando a
-                ordem cronológica do Livro Registro de Entradas.
-            </>
-        ),
-        acoes: [{ label: "Manter Inferência IA (-03:00)", icon: faCheck, variante: "confirmar" }],
-    },
-];
+function formatarRisco(risco: string) {
+    const riscos: Record<string, string> = {
+        Nenhum: "Nenhum risco",
+        Baixo: "Risco baixo",
+        Medio: "Risco médio",
+        Alto: "Risco alto",
+    };
+
+    return riscos[risco] || risco;
+}
+
+function formatarSituacao(situacao: string) {
+    const situacoes: Record<string, string> = {
+        Disponivel: "Correção disponível",
+        Aplicada: "Correção aplicada",
+        Expirada: "Proposta expirada",
+        SemCorrecaoAutomatica: "Sem correção automática",
+        Encerrada: "Correção encerrada",
+    };
+
+    return situacoes[situacao] || situacao;
+}
+
+function formatarStatus(status: string) {
+    const statusMap: Record<string, string> = {
+        Aberta: "Aberta",
+        Justificada: "Justificada",
+        Resolvida: "Resolvida",
+        CorrecaoGerada: "Correção gerada",
+    };
+
+    return statusMap[status] || status;
+}
+
+function obterSeveridade(gravidade: string) {
+    if (gravidade === "Alta") return "critico";
+    return "aviso";
+}
+
+function obterBadge(gravidade: string) {
+    if (gravidade === "Alta") return "Crítico";
+    if (gravidade === "Media") return "Médio";
+    if (gravidade === "Baixa") return "Baixo";
+    return gravidade;
+}
+
+function DetalhesDiagnostico({
+    diagnostico,
+}: {
+    diagnostico: DiagnosticoType;
+}) {
+    return (
+        <div className="dg-painel">
+            <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <p className="dg-resumo mb-1">
+                        {diagnostico.totalApontamentos} apontamentos
+                        identificados na comparação da nota fiscal.
+                    </p>
+
+                    <small className="text-muted">
+                        Nota nº {diagnostico.numeroNota} · Série{" "}
+                        {diagnostico.serie}
+                    </small>
+                </div>
+
+                <span className="dg-risco">
+                    {formatarRisco(diagnostico.riscoFiscal)}
+                </span>
+            </div>
+
+            <div className="mb-4">
+                <p className="mb-1">
+                    <strong style={{color:"#0C3B2E"}}>Loja:</strong>{" "}
+                    {diagnostico.lojaRazaoSocial}
+                </p>
+
+                <p className="mb-1">
+                    <strong style={{color:"#0C3B2E"}}>Emitente:</strong>{" "}
+                    {diagnostico.nomeEmitente || "Não informado"}
+                </p>
+
+                <p className="mb-1">
+                    <strong style={{color:"#0C3B2E"}}>CNPJ:</strong>{" "}
+                    {diagnostico.cnpjEmitente || "Não informado"}
+                </p>
+
+                <p className="mb-1">
+                    <strong style={{color:"#0C3B2E"}}>Chave de acesso:</strong>{" "}
+                    {diagnostico.chaveAcesso}
+                </p>
+
+                <p className="mb-1">
+                    <strong style={{color:"#0C3B2E"}}>Comparação:</strong>{" "}
+                    {formatarData(diagnostico.dataComparacao)}
+                </p>
+
+                <p className="mb-1">
+                    <strong style={{color:"#0C3B2E"}}>Status:</strong>{" "}
+                    {diagnostico.statusComparacao}
+                </p>
+
+                {diagnostico.resumo && (
+                    <p className="mb-1">
+                        <strong style={{color:"#0C3B2E"}}>Resumo:</strong>{" "}
+                        {diagnostico.resumo}
+
+                        {diagnostico.resumoGeradoPorIa && (
+                            <small className="text-muted ms-1">
+                                (Gerado por IA)
+                            </small>
+                        )}
+                    </p>
+                )}
+            </div>
+
+            <div className="d-flex flex-wrap gap-3 mb-4">
+                <span>
+                    <strong>{diagnostico.totalAbertos}</strong>{" "}
+                    divergências abertas
+                </span>
+
+                <span>
+                    <strong>{diagnostico.totalCorrigiveis}</strong>{" "}
+                    corrigíveis
+                </span>
+            </div>
+
+            <div className="d-flex flex-column gap-3">
+                {diagnostico.itens.map((item) => {
+                    const severidade = obterSeveridade(item.gravidade);
+
+                    return (
+                        <article
+                            key={item.divergenciaId}
+                            className={`dg-card dg-card-${severidade}`}
+                        >
+                            <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2" >
+                                <h2 className="dg-card-titulo mb-0">
+                                    <span className="dg-ponto"></span>
+
+                                    {item.titulo}
+
+                                    <span className="dg-badge">
+                                        {obterBadge(item.gravidade)}
+                                    </span>
+                                </h2>
+
+                                <span className="dg-ref">
+                                    {item.codigo}
+                                </span>
+                            </div>
+
+                            <p className="dg-desc">
+                                <strong>Campo:</strong>{" "}
+                                {item.campo || "Não informado"}
+                            </p>
+
+                            <p className="dg-desc">
+                                <strong>Item:</strong>{" "}
+                                {item.numeroItem}
+                            </p>
+
+                            <p className="dg-desc">
+                                <strong>EAN:</strong>{" "}
+                                {item.ean || "Não informado"}
+                            </p>
+
+                            <p className="dg-desc">
+                                <strong>Valor XML:</strong>{" "}
+                                {item.valorXml ?? "Não informado"}
+                            </p>
+
+                            <p className="dg-desc">
+                                <strong>Valor ERP:</strong>{" "}
+                                {item.valorErp ?? "Não informado"}
+                            </p>
+
+                            <p className="dg-desc">
+                                <strong>Status:</strong>{" "}
+                                {formatarStatus(item.status)}
+                            </p>
+
+                            {item.transcricao && (
+                                <p className="dg-desc">
+                                    <strong>Transcrição:</strong>{" "}
+                                    {item.transcricao}
+
+                                    {item.transcricaoGeradaPorIa && (
+                                        <small className="text-muted ms-1">
+                                            (Gerada por IA)
+                                        </small>
+                                    )}
+                                </p>
+                            )}
+
+                            <div className="mt-3">
+                                <p className="mb-2">
+                                    <strong>Correção:</strong>{" "}
+                                    {formatarSituacao(
+                                        item.correcao.situacao
+                                    )}
+                                </p>
+
+                                {item.correcao.motivoSemCorrecao && (
+                                    <p className="dg-desc">
+                                        <strong>Motivo:</strong>{" "}
+                                        {item.correcao.motivoSemCorrecao}
+                                    </p>
+                                )}
+
+                                {item.correcao.expiraEm && (
+                                    <p className="dg-desc">
+                                        <strong>Expira em:</strong>{" "}
+                                        {formatarData(
+                                            item.correcao.expiraEm
+                                        )}
+                                    </p>
+                                )}
+
+                                {item.correcao.alteracoes.length > 0 && (
+                                    <div>
+                                        <strong>
+                                            Alterações propostas:
+                                        </strong>
+
+                                        {item.correcao.alteracoes.map(
+                                            (alteracao, index) => (
+                                                <div
+                                                    key={`${alteracao.campo}-${index}`}
+                                                    className="dg-desc mt-2"
+                                                >
+                                                    <p className="mb-1">
+                                                        <strong>
+                                                            {alteracao.campo}
+                                                        </strong>
+                                                    </p>
+
+                                                    <p className="mb-1">
+                                                        Antes: {alteracao.antes}
+                                                    </p>
+
+                                                    <p className="mb-1">
+                                                        Depois: {alteracao.depois}
+                                                    </p>
+
+                                                    {alteracao.derivada && (
+                                                        <small className="text-muted">
+                                                            Alteração derivada
+                                                        </small>
+                                                    )}
+                                                </div>
+                                            )
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </article>
+                    );
+                })}
+
+                {diagnostico.itens.length === 0 && (
+                    <p className="dg-resumo mb-0">
+                        Nenhuma divergência encontrada nesta comparação.
+                    </p>
+                )}
+            </div>
+
+            <div className="dg-rodape d-flex align-items-center justify-content-center gap-2">
+                <FontAwesomeIcon icon={faShieldHalved} />
+
+                <span>
+                    Diagnóstico da comparação nº{" "}
+                    {diagnostico.comparacaoId}
+                </span>
+            </div>
+        </div>
+    );
+}
 
 export default function Diagnostico() {
+    const searchParams = useSearchParams();
+
+    const parametroComparacao = searchParams.get("comparacaoId");
+    const comparacaoId = Number(parametroComparacao);
+
+    const temComparacaoId =
+        parametroComparacao !== null &&
+        Number.isInteger(comparacaoId) &&
+        comparacaoId > 0;
+
+    const {
+        diagnostico,
+        diagnosticos,
+        carregando,
+        erro,
+        buscarDiagnostico,
+        carregarDiagnosticosDaLoja,
+        limparDiagnostico,
+    } = useDiagnostico();
+
+    const [diagnosticoSelecionado, setDiagnosticoSelecionado] =
+        useState<DiagnosticoType | null>(null);
+
+    useEffect(() => {
+        setDiagnosticoSelecionado(null);
+
+        if (temComparacaoId) {
+            buscarDiagnostico(comparacaoId).catch(() => {
+                // O erro já é tratado pelo hook.
+            });
+
+            return;
+        }
+
+        limparDiagnostico();
+
+        carregarDiagnosticosDaLoja().catch(() => {
+            // O erro já é tratado pelo hook.
+        });
+    }, [
+        temComparacaoId,
+        comparacaoId,
+        buscarDiagnostico,
+        carregarDiagnosticosDaLoja,
+        limparDiagnostico,
+    ]);
+
+    const diagnosticoAtual = temComparacaoId
+        ? diagnostico
+        : diagnosticoSelecionado;
+
+    function voltarParaLista() {
+        setDiagnosticoSelecionado(null);
+    }
+
     return (
         <DefaultLayout>
             <div className="dg container-fluid px-4">
                 <div className="mb-4">
-                    <h1 className="dg-titulo mb-2">Diagnósticos da IA</h1>
+                    <h1 className="dg-titulo mb-2">
+                        Diagnósticos da IA
+                    </h1>
+
                     <div className="dg-subtitulo d-flex align-items-center gap-2">
                         <FontAwesomeIcon icon={faBuilding} />
                         <IdentificacaoLoja />
                     </div>
                 </div>
 
-                <div className="dg-painel">
-                    <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                {carregando ? (
+                    <div className="dg-painel">
                         <p className="dg-resumo mb-0">
-                            {apontamentos.length} apontamentos identificados pela análise preditiva de
-                            conformidade fiscal e integridade relacional ERP.
+                            Carregando diagnósticos...
                         </p>
-                        <span className="dg-risco">Risco Fiscal Médio/Alto</span>
                     </div>
+                ) : erro && !diagnosticoAtual && diagnosticos.length === 0 ? (
+                    <div className="dg-painel">
+                        <p className="dg-resumo mb-0">
+                            {erro}
+                        </p>
+                    </div>
+                ) : diagnosticoAtual ? (
+                    <>
+                        {!temComparacaoId && (
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary mb-3"
+                                onClick={voltarParaLista}
+                                style={{ backgroundColor: "#0C3B2E", border: "none", color: "#ffffff" }}
+                            >
+                                <FontAwesomeIcon
+                                    icon={faArrowLeft}
+                                    className="me-2"
+                                />
+                                Voltar para diagnósticos
+                            </button>
+                        )}
 
-                    <div className="d-flex flex-column gap-3">
-                        {apontamentos.map((item) => (
-                            <article key={item.id} className={`dg-card dg-card-${item.severidade}`}>
-                                <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                                    <h2 className="dg-card-titulo mb-0">
-                                        <span className="dg-ponto"></span>
-                                        {item.titulo}
-                                        <span className="dg-badge">{item.badge}</span>
-                                    </h2>
-                                    <span className="dg-ref">{item.referencia}</span>
-                                </div>
+                        <DetalhesDiagnostico
+                            diagnostico={diagnosticoAtual}
+                        />
+                    </>
+                ) : (
+                    <div className="dg-painel">
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                            <div>
+                                <h2 className="dg-card-titulo mb-1" style={{ color: "#0C3B2E" }}>
+                                    Comparações diagnosticadas
+                                </h2>
 
-                                <p className="dg-desc">{item.descricao}</p>
+                                <p className="dg-resumo mb-0">
+                                    {diagnosticos.length} diagnóstico(s)
+                                    encontrado(s).
+                                </p>
+                            </div>
+                        </div>
 
-                                <div className="d-flex flex-wrap gap-2">
-                                    {item.acoes.map((acao) => (
+                        {erro && (
+                            <p className="text-warning mb-3">
+                                {erro}
+                            </p>
+                        )}
+
+                        {diagnosticos.length > 0 ? (
+                            <div className="d-flex flex-column gap-3">
+                                {diagnosticos.map((item) => (
+                                    <article
+                                        key={item.comparacaoId}
+                                        className="dg-card"
+                                    >
+                                        <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                            <div>
+                                                <h2 className="dg-card-titulo mb-2">
+                                                    <FontAwesomeIcon
+                                                        icon={faFileInvoice}
+                                                        className="me-2"
+                                                    />
+
+                                                    Nota nº {item.numeroNota}
+                                                    {" · "}
+                                                    Série {item.serie}
+                                                </h2>
+
+                                                <p className="dg-desc mb-1">
+                                                    <strong style={{ color: "#0C3B2E" }}>Loja:</strong>{" "}
+                                                    {item.lojaRazaoSocial}
+                                                </p>
+
+                                                <p className="dg-desc mb-1">
+                                                    <strong style={{ color: "#0C3B2E" }}>Emitente:</strong>{" "}
+                                                    {item.nomeEmitente ||
+                                                        "Não informado"}
+                                                </p>
+
+                                                <p className="dg-desc mb-1">
+                                                    <strong style={{ color: "#0C3B2E" }}>Apontamentos:</strong>{" "}
+                                                    {item.totalApontamentos}
+                                                </p>
+
+                                                <p className="dg-desc mb-1">
+                                                    <strong style={{ color: "#0C3B2E" }}>Abertos:</strong>{" "}
+                                                    {item.totalAbertos}
+                                                </p>
+
+                                                <p className="dg-desc mb-1">
+                                                    <strong style={{ color: "#0C3B2E" }}>Data:</strong>{" "}
+                                                    {formatarData(
+                                                        item.dataComparacao
+                                                    )}
+                                                </p>
+                                            </div>
+
+                                            <span className="dg-risco">
+                                                {formatarRisco(
+                                                    item.riscoFiscal
+                                                )}
+                                            </span>
+                                        </div>
+
                                         <button
-                                            key={acao.label}
                                             type="button"
-                                            className={`btn dg-btn dg-btn-${acao.variante}`}
+                                            className="btn btn-outline-primary mt-3"
+                                            onClick={() =>
+                                                setDiagnosticoSelecionado(item)
+                                            }
+                                            style={{ backgroundColor: "#0C3B2E", border: "none", color: "#ffffff" }}
                                         >
-                                            <FontAwesomeIcon icon={acao.icon} className="me-2" />
-                                            {acao.label}
+                                            Visualizar diagnóstico
                                         </button>
-                                    ))}
-                                </div>
-                            </article>
-                        ))}
+                                    </article>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="dg-resumo mb-0">
+                                Nenhum diagnóstico encontrado para esta loja.
+                            </p>
+                        )}
                     </div>
-
-                    <div className="dg-rodape d-flex align-items-center justify-content-center gap-2">
-                        <FontAwesomeIcon icon={faShieldHalved} />
-                        <span>Auditoria assinada digitalmente com carimbo de tempo ICP-Brasil.</span>
-                    </div>
-                </div>
+                )}
             </div>
         </DefaultLayout>
     );

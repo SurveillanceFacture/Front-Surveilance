@@ -6,6 +6,7 @@ import type {
     DivergenciaListaApiDto,
     RespostaPaginada,
 } from "@/types/divergencias";
+import { error } from "console";
 
 type AcaoDivergenciaDto = {
     observacao: string;
@@ -17,28 +18,40 @@ export const divergenciasService = {
         pagina = 1,
         tamanho = 20
     ): Promise<RespostaPaginada<DivergenciaListaApiDto>> => {
-        const response = await api.get("/divergencias", {
-            params: {
-                pagina,
-                tamanho,
-            },
-        });
+        try {
+            const response = await api.get("/divergencias", {
+                params: {
+                    pagina,
+                    tamanho,
+                },
+            });
 
-        return response.data;
+            return response.data;
+        } catch (error) {
+            throw error;
+        }
     },
 
     // Busca os detalhes de uma divergência específica.
     obterPorId: async (
         id: number
     ): Promise<DivergenciaApiDto> => {
-        const response = await api.get(`/divergencias/${id}`);
+        try {
+            const response = await api.get(`/divergencias/${id}`);
 
-        return response.data;
+            return response.data;
+        } catch (error) {
+            throw error
+        }
     },
 
     // Altera o status de Aberta para EmAnalise.
     iniciarRevisao: async (id: number): Promise<void> => {
-        await api.post(`/divergencias/${id}/revisao`);
+        try {
+            await api.post(`/divergencias/${id}/revisao`);
+        } catch (error) {
+            throw error
+        }
     },
 
     // Marca a divergência como resolvida.
@@ -46,11 +59,15 @@ export const divergenciasService = {
         id: number,
         observacao: string
     ): Promise<void> => {
-        const body: AcaoDivergenciaDto = {
-            observacao,
-        };
+        try {
+            const body: AcaoDivergenciaDto = {
+                observacao,
+            };
 
-        await api.post(`/divergencias/${id}/resolver`, body);
+            await api.post(`/divergencias/${id}/resolver`, body);
+        } catch (error) {
+            throw error
+        }
     },
 
     // Marca a divergência como justificada.
@@ -58,10 +75,14 @@ export const divergenciasService = {
         id: number,
         observacao: string
     ): Promise<void> => {
-        const body: AcaoDivergenciaDto = {
-            observacao,
-        };
+        try {
+            const body: AcaoDivergenciaDto = {
+                observacao,
+            };
 
-        await api.post(`/divergencias/${id}/justificar`, body);
+            await api.post(`/divergencias/${id}/justificar`, body);
+        } catch (error) {
+            throw error
+        }
     },
 };

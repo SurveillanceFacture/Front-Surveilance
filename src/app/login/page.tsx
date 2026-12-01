@@ -45,12 +45,19 @@ const Login = () => {
             router.replace("/painel-executivo");
 
         } catch (error: any) {
+            const detalhe = error.response?.data?.detail;
+
+            if (detalhe) {
+                setErro("Você está com uma senha temporária. Atualize sua senha.");
+                return;
+            }
+
             setErro(
-                error.response?.data?.detail ||
                 error.response?.data?.message ||
                 "Email ou senha inválidos. Tente novamente."
             );
-        } finally {
+        }
+        finally {
             setCarregando(false);
         }
     }

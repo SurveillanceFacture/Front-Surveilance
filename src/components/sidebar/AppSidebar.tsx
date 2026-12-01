@@ -3,7 +3,18 @@
 
 import { useState } from "react";
 
-import { faStore, faChevronDown, faTableColumns, faListUl, faStethoscope, faFileCode, faUserTie, faBuilding, faIdBadge, faShop, } from "@fortawesome/free-solid-svg-icons";
+import {
+    faStore,
+    faChevronDown,
+    faTableColumns,
+    faListUl,
+    faStethoscope,
+    faFileCode,
+    faUserTie,
+    faBuilding,
+    faIdBadge,
+    faShop,
+} from "@fortawesome/free-solid-svg-icons";
 
 import Sidebar from "./Sidebar";
 import SidebarSection from "./SidebarSection";
@@ -18,17 +29,36 @@ interface AppSidebarProps {
 export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
     const [open, setOpen] = useState(false);
 
-    const { user, lojas, lojaSelecionada, setLojaSelecionada, carregandoLojas, erroLojas } = useUser();
+    const {
+        user,
+        lojas,
+        lojaSelecionada,
+        setLojaSelecionada,
+        carregandoLojas,
+        erroLojas,
+    } = useUser();
 
-    const administrador =
-        user.role.trim().toLowerCase() === "administrador";
+    const perfil = user.role.trim().toLowerCase();
 
+    const administrador = perfil === "administrador";
+    const auditor = perfil === "auditor";
+
+    const podeSelecionarGeral =
+        (administrador || auditor) && lojas.length > 1;
+
+    const nomeLojaSelecionada =
+        lojaSelecionada?.razaoSocial ??
+        (podeSelecionarGeral
+            ? "Geral"
+            : lojas.length === 1
+                ? lojas[0].razaoSocial
+                : "Selecionar loja");
 
     return (
         <Sidebar logoSrc="/logo.png">
             <SidebarSection title="Visão geral">
                 <SidebarItem
-                    label={lojaSelecionada?.razaoSocial ?? "Selecionar loja"}
+                    label={nomeLojaSelecionada}
                     icon={faStore}
                     variant="box"
                     rightIcon={faChevronDown}
@@ -38,15 +68,17 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
 
                 {open && (
                     <>
-                        <SidebarItem
-                            label="Geral"
-                            icon={faShop}
-                            selected={lojaSelecionada === null}
-                            onClick={() => {
-                                setLojaSelecionada(null);
-                                setOpen(false);
-                            }}
-                        />
+                        {podeSelecionarGeral && (
+                            <SidebarItem
+                                label="Geral"
+                                icon={faShop}
+                                selected={lojaSelecionada === null}
+                                onClick={() => {
+                                    setLojaSelecionada(null);
+                                    setOpen(false);
+                                }}
+                            />
+                        )}
 
                         {carregandoLojas && (
                             <li className="px-3 py-2">
@@ -60,24 +92,30 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
                             </li>
                         )}
 
-                        {!carregandoLojas && !erroLojas && lojas.length === 0 && (
-                            <li className="px-3 py-2">
-                                Nenhuma loja disponível.
-                            </li>
-                        )}
+                        {!carregandoLojas &&
+                            !erroLojas &&
+                            lojas.length === 0 && (
+                                <li className="px-3 py-2">
+                                    Nenhuma loja disponível.
+                                </li>
+                            )}
 
-                        {!carregandoLojas && lojas.map((loja) => (
-                            <SidebarItem
-                                key={loja.lojaId}
-                                label={loja.razaoSocial}
-                                icon={faShop}
-                                selected={lojaSelecionada?.lojaId === loja.lojaId}
-                                onClick={() => {
-                                    setLojaSelecionada(loja);
-                                    setOpen(false);
-                                }}
-                            />
-                        ))}
+                        {!carregandoLojas &&
+                            !erroLojas &&
+                            lojas.map((loja) => (
+                                <SidebarItem
+                                    key={loja.lojaId}
+                                    label={loja.razaoSocial}
+                                    icon={faShop}
+                                    selected={
+                                        lojaSelecionada?.lojaId === loja.lojaId
+                                    }
+                                    onClick={() => {
+                                        setLojaSelecionada(loja);
+                                        setOpen(false);
+                                    }}
+                                />
+                            ))}
                     </>
                 )}
 
@@ -123,7 +161,7 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
                     />
                 </SidebarSection>
             )}
-            
+
             <SidebarSection title="Usuário">
                 <SidebarItem
                     label="Conta"

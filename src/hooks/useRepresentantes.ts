@@ -31,8 +31,8 @@ export function useRepresentantes() {
                 .map(usuario => {
                     const vinculos = empresas.filter(empresa =>
                         usuario.tipoUsuarioId === 2
-                            ? empresa.auditor.usuarioId === usuario.usuarioId
-                            : empresa.gerente.usuarioId === usuario.usuarioId
+                            ? empresa.auditor?.usuarioId === usuario.usuarioId
+                            : empresa.gerente?.usuarioId === usuario.usuarioId
                     );
 
                     return {

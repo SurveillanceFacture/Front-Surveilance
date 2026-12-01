@@ -9,8 +9,8 @@ export interface IEmpresa {
     cnpj: string;
     status: boolean;
     dataCriacao: string;
-    auditor: IUsuarioEmpresa;
-    gerente: IUsuarioEmpresa;
+    auditor: IUsuarioEmpresa | null;
+    gerente: IUsuarioEmpresa | null;
 }
 
 export interface IEmpresasResponse {
@@ -20,4 +20,3 @@ export interface IEmpresasResponse {
     total: number;
     totalPaginas: number;
 }
-

@@ -1,7 +1,16 @@
 
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode, type Dispatch, type SetStateAction } from "react";
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useState,
+    type ReactNode,
+    type Dispatch,
+    type SetStateAction,
+} from "react";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { listarEmpresas } from "@/services/empresaService";
 import type { IEmpresa } from "@/interfaces/IEmpresa";
@@ -49,17 +58,17 @@ export function UserProvider({ children }: { children: ReactNode }) {
             setLojas([]);
             setLojaSelecionada(null);
             setLojasCarregadasPara(null);
+            setCarregandoLojas(false);
             setErroLojas(null);
             return;
         }
 
-        setUser((atual) => ({
-            ...atual,
+        setUser({
             usuarioId: usuario.usuarioId,
             name: usuario.nome,
             role: usuario.tipoUsuario,
             email: usuario.email ?? "",
-        }));
+        });
     }, [usuario, autenticado]);
 
     useEffect(() => {
@@ -67,17 +76,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
         let ativo = true;
 
+        const usuarioId = usuario.usuarioId;
+        const perfil = usuario.tipoUsuario.trim().toLowerCase();
+
         async function carregarLojas() {
             try {
                 setCarregandoLojas(true);
                 setErroLojas(null);
                 setLojasCarregadasPara(null);
+                setLojas([]);
+                setLojaSelecionada(null);
 
                 const resposta = await listarEmpresas();
 
                 if (!ativo) return;
-
-                const perfil = usuario!.tipoUsuario.trim().toLowerCase();
 
                 let lojasPermitidas: IEmpresa[] = [];
 
@@ -86,45 +98,56 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
                 } else if (perfil === "auditor") {
                     lojasPermitidas = resposta.itens.filter(
-                        (loja) => loja.auditor?.usuarioId === usuario!.usuarioId
+                        (loja) => loja.auditor?.usuarioId === usuarioId
                     );
 
                 } else if (perfil === "gerente") {
                     lojasPermitidas = resposta.itens.filter(
-                        (loja) => loja.gerente?.usuarioId === usuario!.usuarioId
+                        (loja) => loja.gerente?.usuarioId === usuarioId
                     );
                 }
 
-                // Verifica se o usuário possui alguma loja vinculada.
                 if (lojasPermitidas.length === 0) {
-                    if (perfil === "auditor" || perfil === "gerente") {
+                    if (perfil === "administrador") {
+                        setErroLojas("Nenhuma loja cadastrada no sistema.");
+                    } else if (perfil === "auditor" || perfil === "gerente") {
                         setErroLojas(
                             "Seu usuário ainda não está vinculado a nenhuma loja. Solicite o vínculo ao administrador."
                         );
-                    } else if (perfil === "administrador") {
-                        setErroLojas(
-                            "Nenhuma loja cadastrada no sistema."
-                        );
                     } else {
-                        setErroLojas(
-                            "Nenhuma loja disponível para seu usuário."
-                        );
+                        setErroLojas("Nenhuma loja disponível para seu usuário.");
                     }
                 }
 
-                const chave = `lojaSelecionada:${usuario!.usuarioId}`;
+                const chave = `lojaSelecionada:${usuarioId}`;
                 const lojaSalva = localStorage.getItem(chave);
 
-                const selecaoRestaurada =
-                    lojaSalva && lojaSalva !== "geral"
-                        ? lojasPermitidas.find(
+                const podeSelecionarGeral =
+                    (perfil === "administrador" || perfil === "auditor") &&
+                    lojasPermitidas.length > 1;
+
+                let selecaoInicial: IEmpresa | null = null;
+
+                if (lojasPermitidas.length === 1) {
+                    selecaoInicial = lojasPermitidas[0];
+                } else if (podeSelecionarGeral) {
+                    if (lojaSalva && lojaSalva !== "geral") {
+                        selecaoInicial =
+                            lojasPermitidas.find(
+                                (loja) => loja.lojaId === lojaSalva
+                            ) ?? null;
+                    }
+                    // Sem loja salva, ou com "geral" salvo, mantém null.
+                } else if (lojasPermitidas.length > 1) {
+                    selecaoInicial =
+                        lojasPermitidas.find(
                             (loja) => loja.lojaId === lojaSalva
-                        ) ?? null
-                        : null;
+                        ) ?? lojasPermitidas[0];
+                }
 
                 setLojas(lojasPermitidas);
-                setLojaSelecionada(selecaoRestaurada);
-                setLojasCarregadasPara(usuario!.usuarioId);
+                setLojaSelecionada(selecaoInicial);
+                setLojasCarregadasPara(usuarioId);
 
             } catch (error) {
                 console.error("Erro ao carregar lojas:", error);
