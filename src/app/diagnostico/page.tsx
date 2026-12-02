@@ -34,6 +34,17 @@ function formatarRisco(risco: string) {
     return riscos[risco] || risco;
 }
 
+function obterClasseRisco(risco: string) {
+    const classes: Record<string, string> = {
+        Nenhum: "risco-baixo",
+        Baixo: "risco-baixo",
+        Medio: "risco-medio",
+        Alto: "risco-critico",
+    };
+
+    return classes[risco] || "risco-baixo";
+}
+
 function formatarSituacao(situacao: string) {
     const situacoes: Record<string, string> = {
         Disponivel: "Correção disponível",
@@ -49,6 +60,7 @@ function formatarSituacao(situacao: string) {
 function formatarStatus(status: string) {
     const statusMap: Record<string, string> = {
         Aberta: "Aberta",
+        EmAnalise: "Em análise",
         Justificada: "Justificada",
         Resolvida: "Resolvida",
         CorrecaoGerada: "Correção gerada",
@@ -57,16 +69,49 @@ function formatarStatus(status: string) {
     return statusMap[status] || status;
 }
 
+function obterClasseStatus(status: string) {
+    const classes: Record<string, string> = {
+        Aberta: "status-aberta",
+        EmAnalise: "status-em-analise",
+        Resolvida: "status-resolvida",
+        Justificada: "status-resolvida",
+    };
+
+    return classes[status] || "";
+}
+
+function formatarStatusComparacao(status: string) {
+    const statusMap: Record<string, string> = {
+        ComDivergencias: "Com divergências",
+        SemDivergencias: "Sem divergências",
+        EmProcessamento: "Em processamento",
+        Processada: "Processada",
+        Falha: "Falha no processamento",
+    };
+
+    return statusMap[status] || status;
+}
+
 function obterSeveridade(gravidade: string) {
-    if (gravidade === "Alta") return "critico";
-    return "aviso";
+    const severidades: Record<string, string> = {
+        Critica: "critico",
+        Alta: "alto",
+        Media: "medio",
+        Baixa: "baixo",
+    };
+
+    return severidades[gravidade] || "aviso";
 }
 
 function obterBadge(gravidade: string) {
-    if (gravidade === "Alta") return "Crítico";
-    if (gravidade === "Media") return "Médio";
-    if (gravidade === "Baixa") return "Baixo";
-    return gravidade;
+    const badges: Record<string, string> = {
+        Critica: "Crítico",
+        Alta: "Alta",
+        Media: "Médio",
+        Baixa: "Baixo",
+    };
+
+    return badges[gravidade] || gravidade;
 }
 
 function DetalhesDiagnostico({
@@ -89,45 +134,47 @@ function DetalhesDiagnostico({
                     </small>
                 </div>
 
-                <span className="dg-risco">
+                <span
+                    className={`dg-risco ${obterClasseRisco(diagnostico.riscoFiscal)}`}
+                >
                     {formatarRisco(diagnostico.riscoFiscal)}
                 </span>
             </div>
 
             <div className="mb-4">
                 <p className="mb-1">
-                    <strong style={{color:"#0C3B2E"}}>Loja:</strong>{" "}
+                    <strong style={{ color: "#0C3B2E" }}>Loja:</strong>{" "}
                     {diagnostico.lojaRazaoSocial}
                 </p>
 
                 <p className="mb-1">
-                    <strong style={{color:"#0C3B2E"}}>Emitente:</strong>{" "}
+                    <strong style={{ color: "#0C3B2E" }}>Emitente:</strong>{" "}
                     {diagnostico.nomeEmitente || "Não informado"}
                 </p>
 
                 <p className="mb-1">
-                    <strong style={{color:"#0C3B2E"}}>CNPJ:</strong>{" "}
+                    <strong style={{ color: "#0C3B2E" }}>CNPJ:</strong>{" "}
                     {diagnostico.cnpjEmitente || "Não informado"}
                 </p>
 
                 <p className="mb-1">
-                    <strong style={{color:"#0C3B2E"}}>Chave de acesso:</strong>{" "}
+                    <strong style={{ color: "#0C3B2E" }}>Chave de acesso:</strong>{" "}
                     {diagnostico.chaveAcesso}
                 </p>
 
                 <p className="mb-1">
-                    <strong style={{color:"#0C3B2E"}}>Comparação:</strong>{" "}
+                    <strong style={{ color: "#0C3B2E" }}>Comparação:</strong>{" "}
                     {formatarData(diagnostico.dataComparacao)}
                 </p>
 
                 <p className="mb-1">
-                    <strong style={{color:"#0C3B2E"}}>Status:</strong>{" "}
-                    {diagnostico.statusComparacao}
+                    <strong style={{ color: "#0C3B2E" }}>Status:</strong>{" "}
+                    {formatarStatusComparacao(diagnostico.statusComparacao)}
                 </p>
 
                 {diagnostico.resumo && (
                     <p className="mb-1">
-                        <strong style={{color:"#0C3B2E"}}>Resumo:</strong>{" "}
+                        <strong style={{ color: "#0C3B2E" }}>Resumo:</strong>{" "}
                         {diagnostico.resumo}
 
                         {diagnostico.resumoGeradoPorIa && (
@@ -160,13 +207,15 @@ function DetalhesDiagnostico({
                             key={item.divergenciaId}
                             className={`dg-card dg-card-${severidade}`}
                         >
-                            <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2" >
+                            <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                                 <h2 className="dg-card-titulo mb-0">
                                     <span className="dg-ponto"></span>
 
                                     {item.titulo}
 
-                                    <span className="dg-badge">
+                                    <span
+                                        className={`dg-badge dg-badge-${severidade}`}
+                                    >
                                         {obterBadge(item.gravidade)}
                                     </span>
                                 </h2>
@@ -176,39 +225,43 @@ function DetalhesDiagnostico({
                                 </span>
                             </div>
 
-                            <p className="dg-desc">
-                                <strong>Campo:</strong>{" "}
+                            <p className="mb-2">
+                                <strong style={{ color: "#0C3B2E" }}>Campo:</strong>{" "}
                                 {item.campo || "Não informado"}
                             </p>
 
-                            <p className="dg-desc">
-                                <strong>Item:</strong>{" "}
+                            <p className="mb-2">
+                                <strong style={{ color: "#0C3B2E" }}>Item:</strong>{" "}
                                 {item.numeroItem}
                             </p>
 
-                            <p className="dg-desc">
-                                <strong>EAN:</strong>{" "}
+                            <p className="mb-2">
+                                <strong style={{ color: "#0C3B2E" }}>EAN:</strong>{" "}
                                 {item.ean || "Não informado"}
                             </p>
 
-                            <p className="dg-desc">
-                                <strong>Valor XML:</strong>{" "}
+                            <p className="mb-2">
+                                <strong style={{ color: "#0C3B2E" }}>Valor XML:</strong>{" "}
                                 {item.valorXml ?? "Não informado"}
                             </p>
 
-                            <p className="dg-desc">
-                                <strong>Valor ERP:</strong>{" "}
+                            <p className="mb-2">
+                                <strong style={{ color: "#0C3B2E" }}>Valor ERP:</strong>{" "}
                                 {item.valorErp ?? "Não informado"}
                             </p>
 
-                            <p className="dg-desc">
-                                <strong>Status:</strong>{" "}
-                                {formatarStatus(item.status)}
+                            <p className="mb-2">
+                                <strong style={{ color: "#0C3B2E" }}>Status:</strong>{" "}
+                                <span
+                                    className={`dg-status ${obterClasseStatus(item.status)}`}
+                                >
+                                    {formatarStatus(item.status)}
+                                </span>
                             </p>
 
                             {item.transcricao && (
-                                <p className="dg-desc">
-                                    <strong>Transcrição:</strong>{" "}
+                                <p className="mb-2">
+                                    <strong style={{ color: "#0C3B2E" }}>Transcrição:</strong>{" "}
                                     {item.transcricao}
 
                                     {item.transcricaoGeradaPorIa && (
@@ -221,10 +274,15 @@ function DetalhesDiagnostico({
 
                             <div className="mt-3">
                                 <p className="mb-2">
-                                    <strong>Correção:</strong>{" "}
-                                    {formatarSituacao(
-                                        item.correcao.situacao
-                                    )}
+                                    <strong
+                                        style={{
+                                            color: "#0C3B2E",
+                                            fontSize: "16px",
+                                        }}
+                                    >
+                                        Correção:
+                                    </strong>{" "}
+                                    {formatarSituacao(item.correcao.situacao)}
                                 </p>
 
                                 {item.correcao.motivoSemCorrecao && (
@@ -237,9 +295,7 @@ function DetalhesDiagnostico({
                                 {item.correcao.expiraEm && (
                                     <p className="dg-desc">
                                         <strong>Expira em:</strong>{" "}
-                                        {formatarData(
-                                            item.correcao.expiraEm
-                                        )}
+                                        {formatarData(item.correcao.expiraEm)}
                                     </p>
                                 )}
 
@@ -392,7 +448,11 @@ export default function Diagnostico() {
                                 type="button"
                                 className="btn btn-outline-secondary mb-3"
                                 onClick={voltarParaLista}
-                                style={{ backgroundColor: "#0C3B2E", border: "none", color: "#ffffff" }}
+                                style={{
+                                    backgroundColor: "#0C3B2E",
+                                    border: "none",
+                                    color: "#ffffff",
+                                }}
                             >
                                 <FontAwesomeIcon
                                     icon={faArrowLeft}
@@ -410,7 +470,10 @@ export default function Diagnostico() {
                     <div className="dg-painel">
                         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
                             <div>
-                                <h2 className="dg-card-titulo mb-1" style={{ color: "#0C3B2E" }}>
+                                <h2
+                                    className="dg-card-titulo mb-1"
+                                    style={{ color: "#0C3B2E" }}
+                                >
                                     Comparações diagnosticadas
                                 </h2>
 
@@ -454,8 +517,7 @@ export default function Diagnostico() {
 
                                                 <p className="dg-desc mb-1">
                                                     <strong style={{ color: "#0C3B2E" }}>Emitente:</strong>{" "}
-                                                    {item.nomeEmitente ||
-                                                        "Não informado"}
+                                                    {item.nomeEmitente || "Não informado"}
                                                 </p>
 
                                                 <p className="dg-desc mb-1">
@@ -470,16 +532,14 @@ export default function Diagnostico() {
 
                                                 <p className="dg-desc mb-1">
                                                     <strong style={{ color: "#0C3B2E" }}>Data:</strong>{" "}
-                                                    {formatarData(
-                                                        item.dataComparacao
-                                                    )}
+                                                    {formatarData(item.dataComparacao)}
                                                 </p>
                                             </div>
 
-                                            <span className="dg-risco">
-                                                {formatarRisco(
-                                                    item.riscoFiscal
-                                                )}
+                                            <span
+                                                className={`dg-risco ${obterClasseRisco(item.riscoFiscal)}`}
+                                            >
+                                                {formatarRisco(item.riscoFiscal)}
                                             </span>
                                         </div>
 
@@ -489,7 +549,11 @@ export default function Diagnostico() {
                                             onClick={() =>
                                                 setDiagnosticoSelecionado(item)
                                             }
-                                            style={{ backgroundColor: "#0C3B2E", border: "none", color: "#ffffff" }}
+                                            style={{
+                                                backgroundColor: "#0C3B2E",
+                                                border: "none",
+                                                color: "#ffffff",
+                                            }}
                                         >
                                             Visualizar diagnóstico
                                         </button>

@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import DefaultLayout from "@/components/layout/DefaultLayout";
+import { useUser } from "@/contexts/UserContext";
 
 import {
     ComposedChart,
@@ -41,7 +42,8 @@ const formatarMoeda = (valor: number) =>
         currency: "BRL",
     });
 
-const gerarDadosDiarios = (): DadoGrafico[] => {
+// Gera dados fictícios diferentes para cada loja.
+const gerarDadosDiarios = (identificador: string): DadoGrafico[] => {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
 
@@ -53,7 +55,10 @@ const gerarDadosDiarios = (): DadoGrafico[] => {
 
     const dados: DadoGrafico[] = [];
 
-    // Gera dados fictícios desde o início do semestre até hoje.
+    const variacaoLoja = identificador
+        .split("")
+        .reduce((total, caractere) => total + caractere.charCodeAt(0), 0) % 30;
+
     for (
         let dataAtual = new Date(inicio);
         dataAtual <= hoje;
@@ -65,7 +70,7 @@ const gerarDadosDiarios = (): DadoGrafico[] => {
         const mes = dataAtual.getMonth();
         const ano = dataAtual.getFullYear();
 
-        const variacao = (dia * 17 + (mes + 1) * 13) % 25;
+        const variacao = (dia * 17 + (mes + 1) * 13 + variacaoLoja) % 25;
 
         const lancadas = 35 + variacao;
         const validadas = Math.round(lancadas * 0.95);
@@ -80,7 +85,7 @@ const gerarDadosDiarios = (): DadoGrafico[] => {
             mes: dataAtual.toLocaleDateString("pt-BR", {
                 month: "long",
             }),
-            dataReferencia: new Date(ano, mes, dia),
+            dataReferencia,
             lancadas,
             validadas,
             divergencias,
@@ -93,10 +98,48 @@ const gerarDadosDiarios = (): DadoGrafico[] => {
 };
 
 export default function PainelExecutivo() {
+    const { lojaSelecionada, lojas } = useUser();
+
     const [periodoSelecionado, setPeriodoSelecionado] =
         useState<Periodo>("Últimos 30 dias");
 
-    const dadosDiarios = useMemo(() => gerarDadosDiarios(), []);
+    // Gera dados por loja e consolida quando nenhuma loja está selecionada.
+    const dadosDiarios = useMemo(() => {
+        const lojasParaExibir = lojaSelecionada
+            ? [lojaSelecionada]
+            : lojas;
+
+        if (lojasParaExibir.length === 0) return [];
+
+        const dadosPorLoja = lojasParaExibir.map((loja) =>
+            gerarDadosDiarios(loja.lojaId)
+        );
+
+        return dadosPorLoja[0].map((dado, indice) => {
+            const dadosDoDia = dadosPorLoja.map(
+                (dados) => dados[indice]
+            );
+
+            return {
+                ...dado,
+                lancadas: dadosDoDia.reduce(
+                    (total, item) => total + item.lancadas, 0
+                ),
+                validadas: dadosDoDia.reduce(
+                    (total, item) => total + item.validadas, 0
+                ),
+                divergencias: dadosDoDia.reduce(
+                    (total, item) => total + item.divergencias, 0
+                ),
+                impacto: dadosDoDia.reduce(
+                    (total, item) => total + item.impacto, 0
+                ),
+                meta: dadosDoDia.reduce(
+                    (total, item) => total + item.meta, 0
+                ),
+            };
+        });
+    }, [lojaSelecionada, lojas]);
 
     const dadosFiltrados = useMemo(() => {
         const hoje = new Date();
@@ -105,12 +148,11 @@ export default function PainelExecutivo() {
         const inicio = new Date(hoje);
 
         if (periodoSelecionado === "Últimos 30 dias") {
-            // Inclui hoje e os 29 dias anteriores.
             inicio.setDate(inicio.getDate() - 29);
         } else if (periodoSelecionado === "Trimestre") {
-            inicio.setMonth(inicio.getMonth() - 3);
+            inicio.setMonth(inicio.getMonth() - 2);
         } else {
-            inicio.setMonth(inicio.getMonth() - 6);
+            inicio.setMonth(inicio.getMonth() - 5);
         }
 
         const dadosPeriodo = dadosDiarios.filter((dado) => {
@@ -120,12 +162,10 @@ export default function PainelExecutivo() {
             );
         });
 
-        // Últimos 30 dias: mantém a visualização diária.
         if (periodoSelecionado === "Últimos 30 dias") {
             return dadosPeriodo;
         }
 
-        // Trimestre e Semestre: agrupam os dados por mês.
         const agrupados = new Map<string, DadoGrafico>();
 
         dadosPeriodo.forEach((dado) => {
@@ -271,14 +311,6 @@ export default function PainelExecutivo() {
                                 </button>
                             ))}
                         </div>
-
-                        <button
-                            type="button"
-                            className="btn btn-sm filtro-ajustes"
-                        >
-                            <i className="bi bi-sliders"></i>
-                        </button>
-
                     </div>
 
                     <div className="d-flex align-items-end ms-auto pt-5">

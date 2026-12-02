@@ -52,9 +52,6 @@
     border-left-color: #b0243f;
 }
 
-.dg-card-aviso {
-    border-left-color: #c9831a;
-}
 
 .dg-card-titulo {
     display: flex;
@@ -65,9 +62,6 @@
     font-weight: 700;
 }
 
-.dg-card-critico .dg-card-titulo {
-    color: #b0243f;
-}
 
 .dg-card-aviso .dg-card-titulo {
     color: #a86a10;
@@ -88,10 +82,7 @@
     border-radius: 999px;
 }
 
-.dg-card-critico .dg-badge {
-    background-color: #fde0e0;
-    color: #8c1a2d;
-}
+
 
 .dg-card-aviso .dg-badge {
     background-color: #fbebc8;
@@ -171,3 +162,71 @@
     color: #5a5a5a;
 }
 
+/* Riscos */
+.dg-risco {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.risco-baixo {
+    background-color: #e5e7eb;
+    color: #4b5563;
+}
+
+.risco-medio {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.risco-critico {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Status das divergências */
+.dg-status {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.status-aberta {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-em-analise {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.status-resolvida {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+/* Badges de gravidade */
+.dg-badge-critico {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.dg-badge-alto {
+    background-color: #ffedd5;
+    color: #c2410c;
+}
+
+.dg-badge-medio {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.dg-badge-baixo {
+    background-color: #e5e7eb;
+    color: #4b5563;
+}

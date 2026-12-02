@@ -15,6 +15,13 @@ import type {
 
 const POR_PAGINA = 6;
 
+const ORDEM_GRAVIDADE: Record<string, number> = {
+    Critica: 1,
+    Alta: 2,
+    Media: 3,
+    Baixa: 4,
+};
+
 export type ModalAcao = "resolver" | "justificar" | null;
 
 export const opcoesGravidade: Array<
@@ -26,13 +33,36 @@ export const opcoesStatus: Array<
 > = ["Todos", "Aberta", "EmAnalise", "Resolvida", "Justificada"];
 
 // Formata valores monetários.
-export const moeda = (valor: number | null) => {
-    if (valor === null) return "—";
+export const moeda = (valor: number | null | undefined) => {
+    if (valor == null) return "—";
 
     return valor.toLocaleString("pt-BR", {
         style: "currency",
         currency: "BRL",
     });
+};
+
+export const formatarDiferenca = (
+    campo: string,
+    valor: number | null | undefined
+) => {
+    if (campo === "DescricaoProduto") {
+        return "Descrição divergente";
+    }
+
+    if (valor == null) return "—";
+
+    switch (campo) {
+        case "ValorUnitario":
+        case "ValorTotal":
+            return moeda(valor);
+
+        case "Quantidade":
+            return `${valor.toLocaleString("pt-BR")} unidades`;
+
+        default:
+            return "Código divergente";
+    }
 };
 
 // Encurta a chave de acesso para exibição.
@@ -80,16 +110,16 @@ export const nomeStatus = (status: StatusDivergencia) => {
 };
 
 // Retorna a classe CSS do status.
-export const classeStatus = (status: StatusDivergencia) => {
-    const classes: Record<StatusDivergencia, string> = {
-        Aberta: "ativo",
-        EmAnalise: "revisao",
-        Resolvida: "resolvido",
-        Justificada: "resolvido",
+export function classeStatus(status: string) {
+    const classes: Record<string, string> = {
+        Aberta: "aberta",
+        EmAnalise: "em-analise",
+        Resolvida: "resolvida",
+        Justificada: "resolvida",
     };
 
-    return classes[status];
-};
+    return classes[status] || "";
+}
 
 // Classifica o tipo de divergência pelo campo comparado.
 export const nomeTipoDivergencia = (campo: string) => {
@@ -278,13 +308,14 @@ export function useDivergencias() {
     }, [selecionadoId, versaoDetalhe]);
 
     // Aplica busca, gravidade e status.
+    // Depois ordena da maior para a menor gravidade.
     const filtrados = useMemo(() => {
         const termo = busca
             .trim()
             .toLowerCase()
             .replace(/[.\-/]/g, "");
 
-        return dadosDaLoja.filter((item) => {
+        const resultado = dadosDaLoja.filter((item) => {
             const texto = [
                 item.codigo,
                 item.campo,
@@ -312,6 +343,12 @@ export function useDivergencias() {
 
             return okBusca && okGravidade && okStatus;
         });
+
+        return resultado.sort(
+            (a, b) =>
+                (ORDEM_GRAVIDADE[a.gravidade] ?? 99) -
+                (ORDEM_GRAVIDADE[b.gravidade] ?? 99)
+        );
     }, [dadosDaLoja, busca, gravidade, status]);
 
     // Calcula a paginação.
@@ -513,7 +550,6 @@ export function useDivergencias() {
     };
 
     return {
-
         lojaSelecionada,
         carregandoLojas,
         dados,

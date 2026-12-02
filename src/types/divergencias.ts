@@ -38,6 +38,7 @@ export type DivergenciaApiDto = {
 
     valorXml: string | null;
     valorErp: string | null;
+
     diferenca: number | null;
 
     numeroNota: number;
@@ -55,7 +56,7 @@ export type DivergenciaApiDto = {
 
     transcricao: string | null;
     transcricaoGeradaPorIa: boolean;
-
+  
     historico: HistoricoDivergenciaDto[];
 };
 
@@ -97,7 +98,6 @@ export type Divergencia = {
     transcricaoGeradaPorIa: boolean;
 
     historico: HistoricoDivergenciaDto[];
-
     // Campos opcionais de apresentação, caso sejam fornecidos futuramente.
     descricao?: string;
     acaoRecomendada?: string;
@@ -146,6 +146,7 @@ export type DivergenciaListaApiDto = {
     chaveAcesso: string;
     cfop: string;
     dataDeteccao: string;
+    diferenca: number | null
 };
 
 // Resposta paginada da API.
