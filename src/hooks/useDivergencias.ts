@@ -42,27 +42,61 @@ export const moeda = (valor: number | null | undefined) => {
     });
 };
 
+const converterNumero = (valor: string | null): number | null => {
+    if (valor == null || valor.trim() === "") return null;
+
+    const normalizado = valor.includes(",")
+        ? valor.replace(/\./g, "").replace(",", ".")
+        : valor;
+
+    const numero = Number(normalizado);
+
+    return Number.isFinite(numero) ? numero : null;
+};
+
+export const formatarValorCampo = (
+    campo: string,
+    valor: string | null
+): string => {
+    if (valor == null || valor.trim() === "") return "—";
+
+    const normalizado = campo
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+
+    if (
+        normalizado.includes("valor unitario") ||
+        normalizado.includes("valor total")
+    ) {
+        const numero = converterNumero(valor);
+        return numero === null ? valor : moeda(numero);
+    }
+
+    if (normalizado.includes("quantidade")) {
+        const numero = converterNumero(valor);
+
+        return numero === null
+            ? valor
+            : numero.toLocaleString("pt-BR");
+    }
+
+    return valor;
+};
+
 export const formatarDiferenca = (
     campo: string,
-    valor: number | null | undefined
-) => {
-    if (campo === "DescricaoProduto") {
-        return "Descrição divergente";
+    valorXml: string | null,
+    valorErp: string | null
+): string => {
+    const xml = formatarValorCampo(campo, valorXml);
+    const erp = formatarValorCampo(campo, valorErp);
+
+    if (xml === "—" && erp === "—") {
+        return "Sem valores disponíveis";
     }
 
-    if (valor == null) return "—";
-
-    switch (campo) {
-        case "ValorUnitario":
-        case "ValorTotal":
-            return moeda(valor);
-
-        case "Quantidade":
-            return `${valor.toLocaleString("pt-BR")} unidades`;
-
-        default:
-            return "Código divergente";
-    }
+    return `${xml} → ${erp}`;
 };
 
 // Encurta a chave de acesso para exibição.
@@ -122,19 +156,16 @@ export function classeStatus(status: string) {
 }
 
 // Classifica o tipo de divergência pelo campo comparado.
-export const nomeTipoDivergencia = (campo: string) => {
+export const nomeTipoDivergencia = (tipo: string): string => {
     const nomes: Record<string, string> = {
-        ValorUnitario: "Divergência de valores",
-        ValorTotal: "Divergência de valores",
+        Preco: "Divergência de preço",
+        ValorTotal: "Divergência de valor total",
         Quantidade: "Divergência de quantidade",
-        DescricaoProduto: "Divergência cadastral",
-        CodigoProduto: "Divergência cadastral",
-        NCM: "Divergência tributária",
-        CFOP: "Divergência tributária",
-        Unidade: "Divergência cadastral",
+        Fiscal: "Divergência fiscal",
+        Cadastro: "Divergência cadastral",
     };
 
-    return nomes[campo] ?? "Divergência de dados";
+    return nomes[tipo] ?? "Divergência de dados";
 };
 
 // Monta a numeração compacta da paginação.

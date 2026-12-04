@@ -17,7 +17,8 @@ export const apiNotificacoes = axios.create({
 
 api.interceptors.request.use((config) => {
     const token = secureLocalStorage.getItem("token");
-
+    console.log("[API] Token encontrado:", !!token);
+    console.log("[API] Tipo do token:", typeof token);
     if (typeof token === "string" && token) {
         config.headers.Authorization = `Bearer ${token}`;
     }

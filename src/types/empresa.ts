@@ -1,7 +1,10 @@
 export type EmpresaRequest = {
     razaoSocial: string;
     cnpj: string;
-    status: boolean;
     auditorUsuarioId: string;
     gerenteUsuarioId: string;
+    rede: string;
+    cidade: string;
+    uf: string;
+    codigoErp: string;
 };

@@ -1,12 +1,11 @@
 
 import { api } from "@/services/api";
-
 import type {
     DivergenciaApiDto,
     DivergenciaListaApiDto,
     RespostaPaginada,
 } from "@/types/divergencias";
-import { error } from "console";
+
 
 type AcaoDivergenciaDto = {
     observacao: string;
@@ -40,7 +39,7 @@ export const divergenciasService = {
             const response = await api.get(`/divergencias/${id}`);
 
             return response.data;
-        } catch (error) {
+        } catch (error: any) {
             throw error
         }
     },

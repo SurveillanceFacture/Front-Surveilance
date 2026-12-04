@@ -286,8 +286,11 @@ function DetalhesDiagnostico({
                                 </p>
 
                                 {item.correcao.motivoSemCorrecao && (
-                                    <p className="dg-desc">
-                                        <strong>Motivo:</strong>{" "}
+                                    <p className="mb-2">
+                                        <strong style={{
+                                            color: "#0C3B2E",
+                                            fontSize: "16px",
+                                        }}>Motivo:</strong>{" "}
                                         {item.correcao.motivoSemCorrecao}
                                     </p>
                                 )}

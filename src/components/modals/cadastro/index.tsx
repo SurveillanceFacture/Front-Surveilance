@@ -22,14 +22,21 @@ interface DadosCadastro {
     empresa?: string;
     cnpj?: string;
     razaoSocial?: string;
+
+    rede?: string | null;
+    cidade?: string | null;
+    uf?: string | null;
+    codigoErp?: string | null;
+
     auditor?: {
         usuarioId: string;
         nome: string;
-    };
+    } | null;
+
     gerente?: {
         usuarioId: string;
         nome: string;
-    };
+    } | null;
 }
 
 type CadastroProps =
@@ -65,6 +72,11 @@ export default function Cadastro(props: CadastroProps) {
     const [razaoSocial, setRazaoSocial] = useState(
         dados?.razaoSocial ?? dados?.nome ?? ""
     );
+
+    const [rede, setRede] = useState(dados?.rede ?? "");
+    const [cidade, setCidade] = useState(dados?.cidade ?? "");
+    const [uf, setUf] = useState(dados?.uf ?? "");
+    const [codigoErp, setCodigoErp] = useState(dados?.codigoErp ?? "");
 
     const [cnpj, setCnpj] = useState(dados?.cnpj ?? "");
 
@@ -181,14 +193,17 @@ export default function Cadastro(props: CadastroProps) {
                 const dadosEmpresa: EmpresaRequest = {
                     razaoSocial: razaoSocial.trim(),
                     cnpj: cnpj.replace(/\D/g, ""),
-                    status: true,
                     auditorUsuarioId: auditor.usuarioId,
-                    gerenteUsuarioId: gerente.usuarioId
+                    gerenteUsuarioId: gerente.usuarioId,
+                    rede: rede.trim(),
+                    cidade: cidade.trim(),
+                    uf: uf.trim().toUpperCase(),
+                    codigoErp: codigoErp.trim()
                 };
 
                 await props.onSalvar(dadosEmpresa);
             }
-            
+
 
             // CADASTRO E EDIÇÃO DE REPRESENTANTE
             else {
@@ -255,7 +270,8 @@ export default function Cadastro(props: CadastroProps) {
             onClick={onFechar}
         >
             <div
-                className={styles.modal}
+                className={`${styles.modal} ${tipo === "empresa" ? styles.modalEmpresa : styles.modalRepresentante
+                    }`}
                 onClick={e => e.stopPropagation()}
             >
                 <h2>
@@ -281,6 +297,43 @@ export default function Cadastro(props: CadastroProps) {
                                 value={cnpj}
                                 onChange={e => setCnpj(e.target.value)}
                                 placeholder="Digite o CNPJ"
+                                required
+                            />
+
+                            <label>Rede</label>
+                            <input
+                                type="text"
+                                value={rede}
+                                onChange={e => setRede(e.target.value)}
+                                placeholder="Digite o nome da rede"
+                                required
+                            />
+
+                            <label>Cidade</label>
+                            <input
+                                type="text"
+                                value={cidade}
+                                onChange={e => setCidade(e.target.value)}
+                                placeholder="Digite a cidade"
+                                required
+                            />
+
+                            <label>UF</label>
+                            <input
+                                type="text"
+                                value={uf}
+                                onChange={e => setUf(e.target.value.toUpperCase())}
+                                placeholder="Ex.: SP"
+                                maxLength={2}
+                                required
+                            />
+
+                            <label>Código ERP</label>
+                            <input
+                                type="text"
+                                value={codigoErp}
+                                onChange={e => setCodigoErp(e.target.value)}
+                                placeholder="Digite o código da loja no ERP"
                                 required
                             />
 

@@ -18,6 +18,7 @@ import {
     nomeTipoDivergencia,
     montarPaginas,
     formatarDiferenca,
+    formatarValorCampo,
 } from "@/hooks/useDivergencias";
 
 import type {
@@ -30,48 +31,37 @@ export default function DivergenciasXml() {
     const {
         carregandoLojas,
         carregando,
-
         detalhe,
         selecionado,
         selecionadoId,
         visiveis,
         filtrados,
         resumo,
-
         carregandoDetalhe,
         processandoAcao,
-
         erro,
         erroDetalhe,
         erroAcao,
-
         busca,
         gravidade,
         status,
         filtrosAbertos,
         filtrosAtivos,
-
         opcoesGravidade,
         opcoesStatus,
-
-        pagina,
         paginaAtual,
         totalPaginas,
-
         modalAcao,
         observacao,
         copiado,
-
         setPagina,
         setSelecionadoId,
         setFiltrosAbertos,
         setObservacao,
-
         alterarBusca,
         alterarGravidade,
         alterarStatus,
         limparFiltros,
-
         iniciarAnalise,
         abrirModalAcao,
         fecharModalAcao,
@@ -164,8 +154,8 @@ export default function DivergenciasXml() {
                             onChange={(e) =>
                                 alterarGravidade(
                                     e.target.value as
-                                    | "Todas"
-                                    | GravidadeDivergencia
+                                        | "Todas"
+                                        | GravidadeDivergencia
                                 )
                             }
                         >
@@ -181,11 +171,10 @@ export default function DivergenciasXml() {
 
                     <button
                         type="button"
-                        className={`btn dx-btn-filtros ${filtrosAbertos ? "aberto" : ""
-                            }`}
-                        onClick={() =>
-                            setFiltrosAbertos((v) => !v)
-                        }
+                        className={`btn dx-btn-filtros ${
+                            filtrosAbertos ? "aberto" : ""
+                        }`}
+                        onClick={() => setFiltrosAbertos((v) => !v)}
                     >
                         <i className="bi bi-sliders me-2"></i>
                         Mais filtros
@@ -204,8 +193,9 @@ export default function DivergenciasXml() {
                                 <button
                                     key={op}
                                     type="button"
-                                    className={`dx-chip ${status === op ? "ativo" : ""
-                                        }`}
+                                    className={`dx-chip ${
+                                        status === op ? "ativo" : ""
+                                    }`}
                                     onClick={() => alterarStatus(op)}
                                 >
                                     {op === "Todos"
@@ -230,9 +220,7 @@ export default function DivergenciasXml() {
                                             <th>Tipo · Campo</th>
                                             <th>Chave</th>
                                             <th>Item</th>
-                                            <th className="text-end">
-                                                Impacto
-                                            </th>
+                                            <th>Impacto financeiro</th>
                                         </tr>
                                     </thead>
 
@@ -265,8 +253,7 @@ export default function DivergenciasXml() {
                                             <tr
                                                 key={item.divergenciaId}
                                                 className={
-                                                    selecionadoId ===
-                                                        item.divergenciaId
+                                                    selecionadoId === item.divergenciaId
                                                         ? "selecionada"
                                                         : ""
                                                 }
@@ -283,17 +270,13 @@ export default function DivergenciasXml() {
                                                         )}`}
                                                     >
                                                         <span className="dx-ponto"></span>
-                                                        {nomeGravidade(
-                                                            item.gravidade
-                                                        )}
+                                                        {nomeGravidade(item.gravidade)}
                                                     </span>
                                                 </td>
 
                                                 <td>
                                                     <div className="dx-fornecedor">
-                                                        {nomeTipoDivergencia(
-                                                            item.campo
-                                                        )}
+                                                        {nomeTipoDivergencia(item.tipo)}
                                                     </div>
 
                                                     <div className="dx-nf">
@@ -302,21 +285,29 @@ export default function DivergenciasXml() {
                                                 </td>
 
                                                 <td className="dx-mono">
-                                                    {chaveCurta(
-                                                        item.chaveAcesso
-                                                    )}
+                                                    {chaveCurta(item.chaveAcesso)}
                                                 </td>
 
                                                 <td className="dx-mono">
                                                     {item.numeroItem ?? "—"}
                                                 </td>
 
-                                                <td className="text-end">
+                                                <td className="dx-mono">
                                                     <div className="dx-impacto-valor">
-                                                        {item.diferenca !== null
-                                                            ? moeda(item.diferenca)
-                                                            : "—"}
+                                                        {item.impactoFinanceiro == null
+                                                            ? "Não informado"
+                                                            : moeda(item.impactoFinanceiro)}
                                                     </div>
+
+                                                    {item.impactoUnidades != null &&
+                                                        item.impactoUnidades !== 0 && (
+                                                            <small className="dx-impacto-unidades">
+                                                                {item.impactoUnidades.toLocaleString(
+                                                                    "pt-BR"
+                                                                )}{" "}
+                                                                unidades
+                                                            </small>
+                                                        )}
                                                 </td>
                                             </tr>
                                         ))}
@@ -329,10 +320,11 @@ export default function DivergenciasXml() {
                                 <span className="dx-rodape-texto">
                                     {filtrados.length === 0
                                         ? "0 resultados"
-                                        : `${inicio + 1}–${inicio + visiveis.length
-                                        } de ${filtrados.length
-                                        } · página ${paginaAtual
-                                        } de ${totalPaginas}`}
+                                        : `${inicio + 1}–${
+                                              inicio + visiveis.length
+                                          } de ${
+                                              filtrados.length
+                                          } · página ${paginaAtual} de ${totalPaginas}`}
                                 </span>
 
                                 <div className="dx-paginacao d-flex align-items-center gap-1">
@@ -350,9 +342,7 @@ export default function DivergenciasXml() {
                                         type="button"
                                         className="dx-pag-btn"
                                         disabled={paginaAtual === 1}
-                                        onClick={() =>
-                                            setPagina(paginaAtual - 1)
-                                        }
+                                        onClick={() => setPagina(paginaAtual - 1)}
                                         aria-label="Página anterior"
                                     >
                                         <i className="bi bi-chevron-left"></i>
@@ -366,13 +356,10 @@ export default function DivergenciasXml() {
                                             <button
                                                 key={p}
                                                 type="button"
-                                                className={`dx-pag-btn ${p === paginaAtual
-                                                    ? "ativo"
-                                                    : ""
-                                                    }`}
-                                                onClick={() =>
-                                                    setPagina(p)
-                                                }
+                                                className={`dx-pag-btn ${
+                                                    p === paginaAtual ? "ativo" : ""
+                                                }`}
+                                                onClick={() => setPagina(p)}
                                             >
                                                 {p}
                                             </button>
@@ -389,12 +376,8 @@ export default function DivergenciasXml() {
                                     <button
                                         type="button"
                                         className="dx-pag-btn"
-                                        disabled={
-                                            paginaAtual === totalPaginas
-                                        }
-                                        onClick={() =>
-                                            setPagina(paginaAtual + 1)
-                                        }
+                                        disabled={paginaAtual === totalPaginas}
+                                        onClick={() => setPagina(paginaAtual + 1)}
                                         aria-label="Próxima página"
                                     >
                                         <i className="bi bi-chevron-right"></i>
@@ -403,12 +386,8 @@ export default function DivergenciasXml() {
                                     <button
                                         type="button"
                                         className="dx-pag-btn"
-                                        disabled={
-                                            paginaAtual === totalPaginas
-                                        }
-                                        onClick={() =>
-                                            setPagina(totalPaginas)
-                                        }
+                                        disabled={paginaAtual === totalPaginas}
+                                        onClick={() => setPagina(totalPaginas)}
                                         aria-label="Última página"
                                     >
                                         <i className="bi bi-chevron-double-right"></i>
@@ -447,9 +426,7 @@ export default function DivergenciasXml() {
                                         <span className="dx-detalhe-id">
                                             #{detalhe.codigo}
                                             {" · "}
-                                            {nomeGravidade(
-                                                detalhe.gravidade
-                                            )}
+                                            {nomeGravidade(detalhe.gravidade)}
                                         </span>
 
                                         <span
@@ -462,9 +439,7 @@ export default function DivergenciasXml() {
                                     </div>
 
                                     <h2 className="dx-detalhe-titulo">
-                                        {nomeTipoDivergencia(
-                                            detalhe.campo
-                                        )}
+                                        {nomeTipoDivergencia(detalhe.tipo)}
                                     </h2>
 
                                     <div className="dx-nf mb-4">
@@ -473,18 +448,27 @@ export default function DivergenciasXml() {
                                             ` · Item ${detalhe.numeroItem}`}
                                     </div>
 
-                                    <div className="dx-linha dx-linha-erro">
-                                        <span>Valor no XML</span>
-                                        <strong>
-                                            {detalhe.valorXml ?? "—"}
-                                        </strong>
-                                    </div>
+                                    {/* Valores XML e ERP */}
+                                    <div className="dx-detalhe-valores">
+                                        <div>
+                                            <small>Valor no XML</small>
+                                            <strong className="dx-diferenca-xml">
+                                                {formatarValorCampo(
+                                                    detalhe.campo,
+                                                    detalhe.valorXml
+                                                )}
+                                            </strong>
+                                        </div>
 
-                                    <div className="dx-linha dx-linha-ok">
-                                        <span>Valor no ERP</span>
-                                        <strong>
-                                            {detalhe.valorErp ?? "—"}
-                                        </strong>
+                                        <div>
+                                            <small>Valor no ERP</small>
+                                            <strong className="dx-diferenca-erp">
+                                                {formatarValorCampo(
+                                                    detalhe.campo,
+                                                    detalhe.valorErp
+                                                )}
+                                            </strong>
+                                        </div>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
@@ -497,10 +481,39 @@ export default function DivergenciasXml() {
                                         <strong className="dx-diferenca">
                                             {formatarDiferenca(
                                                 detalhe.campo,
-                                                detalhe.diferenca
+                                                detalhe.valorXml,
+                                                detalhe.valorErp
                                             )}
                                         </strong>
                                     </div>
+
+                                    {/* Impactos */}
+                                    <div className="dx-detalhe-info">
+                                        <span>Impacto financeiro</span>
+                                        <strong className="dx-impacto-valor">
+                                            {detalhe.impactoFinanceiro == null
+                                                ? "Não informado"
+                                                : moeda(detalhe.impactoFinanceiro)}
+                                        </strong>
+                                    </div>
+
+                                    <div className="dx-detalhe-info">
+                                        <span>Impacto em unidades</span>
+                                        <strong>
+                                            {detalhe.impactoUnidades == null
+                                                ? "Não informado"
+                                                : `${detalhe.impactoUnidades.toLocaleString(
+                                                      "pt-BR"
+                                                  )} unidades`}
+                                        </strong>
+                                    </div>
+
+                                    {detalhe.porQueImporta && (
+                                        <div className="dx-detalhe-info">
+                                            <span>Por que isso importa?</span>
+                                            <p>{detalhe.porQueImporta}</p>
+                                        </div>
+                                    )}
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Código do produto</span>
@@ -519,9 +532,7 @@ export default function DivergenciasXml() {
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Chave de acesso</span>
                                         <strong className="dx-mono">
-                                            {chaveCurta(
-                                                detalhe.chaveAcesso
-                                            )}
+                                            {chaveCurta(detalhe.chaveAcesso)}
                                         </strong>
                                     </div>
 
@@ -590,16 +601,12 @@ export default function DivergenciasXml() {
                                                             {" · "}
                                                             {new Date(
                                                                 registro.dataAlteracao
-                                                            ).toLocaleString(
-                                                                "pt-BR"
-                                                            )}
+                                                            ).toLocaleString("pt-BR")}
                                                         </p>
 
                                                         {registro.observacao && (
                                                             <p className="mb-0">
-                                                                {
-                                                                    registro.observacao
-                                                                }
+                                                                {registro.observacao}
                                                             </p>
                                                         )}
                                                     </div>
@@ -632,9 +639,7 @@ export default function DivergenciasXml() {
                                                         type="button"
                                                         className="btn dx-btn-resolver w-100"
                                                         onClick={() =>
-                                                            abrirModalAcao(
-                                                                "resolver"
-                                                            )
+                                                            abrirModalAcao("resolver")
                                                         }
                                                         disabled={processandoAcao}
                                                     >
@@ -647,9 +652,7 @@ export default function DivergenciasXml() {
                                                         type="button"
                                                         className="btn dx-btn-justificar w-100"
                                                         onClick={() =>
-                                                            abrirModalAcao(
-                                                                "justificar"
-                                                            )
+                                                            abrirModalAcao("justificar")
                                                         }
                                                         disabled={processandoAcao}
                                                     >
@@ -725,9 +728,9 @@ export default function DivergenciasXml() {
                                 className="form-control"
                                 rows={4}
                                 value={observacao}
-                                onChange={(e) => {
-                                    setObservacao(e.target.value);
-                                }}
+                                onChange={(e) =>
+                                    setObservacao(e.target.value)
+                                }
                                 placeholder="Digite a observação..."
                                 disabled={processandoAcao}
                                 maxLength={1000}
@@ -765,10 +768,11 @@ export default function DivergenciasXml() {
 
                                 <button
                                     type="button"
-                                    className={`btn ${modalAcao === "resolver"
-                                        ? "dx-btn-resolver"
-                                        : "dx-btn-justificar"
-                                        }`}
+                                    className={`btn ${
+                                        modalAcao === "resolver"
+                                            ? "dx-btn-resolver"
+                                            : "dx-btn-justificar"
+                                    }`}
                                     style={{
                                         backgroundColor: "#0C3B2E",
                                         color: "#ffffff",

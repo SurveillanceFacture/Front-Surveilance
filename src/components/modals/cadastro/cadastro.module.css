@@ -78,3 +78,49 @@
     background-color: var(--cor-principal);
     color: var(--cor-terciariaDourada);
 }
+
+/* MODAL DE EMPRESA */
+.modalEmpresa {
+    width: 700px;
+    max-width: 94vw;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+/* MODAL DE REPRESENTANTE */
+.modalRepresentante {
+    width: 560px;
+    max-width: 94vw;
+}
+
+/* GRID DOS CAMPOS DA EMPRESA */
+.gridEmpresa {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+}
+
+.gridEmpresa > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* CAMPOS DENTRO DO GRID */
+.gridEmpresa input,
+.gridEmpresa select {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* RESPONSIVIDADE */
+@media (max-width: 600px) {
+    .modalEmpresa {
+        width: 94vw;
+        max-height: 90vh;
+    }
+
+    .gridEmpresa {
+        grid-template-columns: 1fr;
+    }
+}

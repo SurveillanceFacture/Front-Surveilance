@@ -48,10 +48,6 @@
     box-shadow: 0 2px 8px rgba(15, 61, 46, 0.06);
 }
 
-.dg-card-critico {
-    border-left-color: #b0243f;
-}
-
 
 .dg-card-titulo {
     display: flex;

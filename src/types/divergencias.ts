@@ -31,6 +31,11 @@ export type DivergenciaApiDto = {
     gravidade: GravidadeDivergencia;
     status: StatusDivergencia;
 
+    tipo: string;
+    impactoFinanceiro: number | null;
+    impactoUnidades: number | null;
+    porQueImporta: string | null;
+
     campo: string;
     numeroItem: number | null;
     codigoProduto: string | null;
@@ -56,7 +61,7 @@ export type DivergenciaApiDto = {
 
     transcricao: string | null;
     transcricaoGeradaPorIa: boolean;
-  
+
     historico: HistoricoDivergenciaDto[];
 };
 
@@ -129,7 +134,6 @@ export type ItemMovimentacaoErpDto = {
 };
 
 
-// Contrato específico da listagem.
 export type DivergenciaListaApiDto = {
     divergenciaId: number;
     codigo: string;
@@ -139,6 +143,7 @@ export type DivergenciaListaApiDto = {
     status: StatusDivergencia;
     campo: string;
     numeroItem: number | null;
+    codigoProduto: string | null;
     ean: string | null;
     numeroNota: number;
     cnpjEmitente: string;
@@ -146,7 +151,17 @@ export type DivergenciaListaApiDto = {
     chaveAcesso: string;
     cfop: string;
     dataDeteccao: string;
-    diferenca: number | null
+
+    valorXml: string | null;
+    valorErp: string | null;
+    diferenca: number | null;
+
+    tipo: string;
+    impactoFinanceiro: number | null;
+    impactoUnidades: number | null;
+    porQueImporta: string | null;
+
+
 };
 
 // Resposta paginada da API.

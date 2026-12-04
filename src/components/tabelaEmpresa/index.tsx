@@ -51,6 +51,7 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
     } | null>(null);
 
     // FILTRAGEM E ORDENAÇÃO
+
     const empresasFiltradas = empresas
         .filter((empresa) => {
             const termo = pesquisa.toLowerCase().trim();
@@ -59,17 +60,21 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
                 empresa.cnpj.includes(termo) ||
                 empresa.razaoSocial.toLowerCase().includes(termo) ||
                 empresa.auditor?.nome.toLowerCase().includes(termo) ||
-                empresa.gerente?.nome.toLowerCase().includes(termo)
+                empresa.gerente?.nome.toLowerCase().includes(termo) ||
+                empresa.rede?.toLowerCase().includes(termo) ||
+                empresa.cidade?.toLowerCase().includes(termo) ||
+                empresa.uf?.toLowerCase().includes(termo) ||
+                empresa.codigoErp?.toLowerCase().includes(termo)
             );
-        }).sort((a, b) => {
-            // Ativas primeiro, inativas por último
+        })
+        .sort((a, b) => {
             const status = Number(b.status) - Number(a.status);
 
             if (status !== 0) return status;
 
-            // Ordem alfabética pela razão social
             return a.razaoSocial.localeCompare(b.razaoSocial, "pt-BR");
         });
+
 
     // PAGINAÇÃO
     const itensPorPagina = 7;
