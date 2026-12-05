@@ -1,9 +1,9 @@
-
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import { useUser } from "@/contexts/UserContext";
+import { useDashboard } from "@/hooks/useDashboard";
 
 import {
     ComposedChart,
@@ -20,200 +20,32 @@ import "./PainelExecutivo.css";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBuilding } from "@fortawesome/free-solid-svg-icons";
+import {PeriodoDashboard} from "@/interfaces/IDashboard";
 
-const periodos = ["Últimos 30 dias", "Trimestre", "Semestre"] as const;
+const periodos: { label: string; valor: PeriodoDashboard }[] = [
+    { label: "Últimos 30 dias", valor: "Ultimos30Dias" },
+    { label: "Trimestre", valor: "Trimestre" },
+    { label: "Semestre", valor: "Semestre" },
+];
 
-type Periodo = typeof periodos[number];
-
-interface DadoGrafico {
-    data: string;
-    mes: string;
-    dataReferencia: Date;
-    lancadas: number;
-    validadas: number;
-    divergencias: number;
-    impacto: number;
-    meta: number;
-}
-
-const formatarMoeda = (valor: number) =>
-    valor.toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-    });
-
-// Gera dados fictícios diferentes para cada loja.
-const gerarDadosDiarios = (identificador: string): DadoGrafico[] => {
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-
-    const inicio = new Date(
-        hoje.getFullYear(),
-        hoje.getMonth() - 6,
-        1
-    );
-
-    const dados: DadoGrafico[] = [];
-
-    const variacaoLoja = identificador
-        .split("")
-        .reduce((total, caractere) => total + caractere.charCodeAt(0), 0) % 30;
-
-    for (
-        let dataAtual = new Date(inicio);
-        dataAtual <= hoje;
-        dataAtual.setDate(dataAtual.getDate() + 1)
-    ) {
-        const dataReferencia = new Date(dataAtual);
-
-        const dia = dataAtual.getDate();
-        const mes = dataAtual.getMonth();
-        const ano = dataAtual.getFullYear();
-
-        const variacao = (dia * 17 + (mes + 1) * 13 + variacaoLoja) % 25;
-
-        const lancadas = 35 + variacao;
-        const validadas = Math.round(lancadas * 0.95);
-
-        const divergencias = Math.max(
-            1,
-            Math.round(lancadas * 0.035)
-        );
-
-        dados.push({
-            data: `${String(dia).padStart(2, "0")}/${String(mes + 1).padStart(2, "0")}`,
-            mes: dataAtual.toLocaleDateString("pt-BR", {
-                month: "long",
-            }),
-            dataReferencia,
-            lancadas,
-            validadas,
-            divergencias,
-            impacto: divergencias * (1200 + variacao * 35),
-            meta: 45,
-        });
-    }
-
-    return dados;
-};
+const formatarNumero = (valor: number) =>
+    valor.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 export default function PainelExecutivo() {
-    const { lojaSelecionada, lojas } = useUser();
+    const { lojaSelecionada } = useUser();
 
     const [periodoSelecionado, setPeriodoSelecionado] =
-        useState<Periodo>("Últimos 30 dias");
+        useState<PeriodoDashboard>("Ultimos30Dias");
 
-    // Gera dados por loja e consolida quando nenhuma loja está selecionada.
-    const dadosDiarios = useMemo(() => {
-        const lojasParaExibir = lojaSelecionada
-            ? [lojaSelecionada]
-            : lojas;
-
-        if (lojasParaExibir.length === 0) return [];
-
-        const dadosPorLoja = lojasParaExibir.map((loja) =>
-            gerarDadosDiarios(loja.lojaId)
-        );
-
-        return dadosPorLoja[0].map((dado, indice) => {
-            const dadosDoDia = dadosPorLoja.map(
-                (dados) => dados[indice]
-            );
-
-            return {
-                ...dado,
-                lancadas: dadosDoDia.reduce(
-                    (total, item) => total + item.lancadas, 0
-                ),
-                validadas: dadosDoDia.reduce(
-                    (total, item) => total + item.validadas, 0
-                ),
-                divergencias: dadosDoDia.reduce(
-                    (total, item) => total + item.divergencias, 0
-                ),
-                impacto: dadosDoDia.reduce(
-                    (total, item) => total + item.impacto, 0
-                ),
-                meta: dadosDoDia.reduce(
-                    (total, item) => total + item.meta, 0
-                ),
-            };
-        });
-    }, [lojaSelecionada, lojas]);
-
-    const dadosFiltrados = useMemo(() => {
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
-
-        const inicio = new Date(hoje);
-
-        if (periodoSelecionado === "Últimos 30 dias") {
-            inicio.setDate(inicio.getDate() - 29);
-        } else if (periodoSelecionado === "Trimestre") {
-            inicio.setMonth(inicio.getMonth() - 2);
-        } else {
-            inicio.setMonth(inicio.getMonth() - 5);
-        }
-
-        const dadosPeriodo = dadosDiarios.filter((dado) => {
-            return (
-                dado.dataReferencia >= inicio &&
-                dado.dataReferencia <= hoje
-            );
-        });
-
-        if (periodoSelecionado === "Últimos 30 dias") {
-            return dadosPeriodo;
-        }
-
-        const agrupados = new Map<string, DadoGrafico>();
-
-        dadosPeriodo.forEach((dado) => {
-            const ano = dado.dataReferencia.getFullYear();
-            const mes = dado.dataReferencia.getMonth();
-
-            const chave = `${ano}-${mes}`;
-
-            const existente = agrupados.get(chave);
-
-            if (existente) {
-                existente.lancadas += dado.lancadas;
-                existente.validadas += dado.validadas;
-                existente.divergencias += dado.divergencias;
-                existente.impacto += dado.impacto;
-                existente.meta += dado.meta;
-            } else {
-                agrupados.set(chave, {
-                    ...dado,
-                    data: dado.dataReferencia.toLocaleDateString("pt-BR", {
-                        month: "short",
-                        year: "2-digit",
-                    }),
-                });
-            }
-        });
-
-        return Array.from(agrupados.values());
-    }, [dadosDiarios, periodoSelecionado]);
-
-    const totais = dadosFiltrados.reduce(
-        (acumulado, dado) => ({
-            lancadas: acumulado.lancadas + dado.lancadas,
-            validadas: acumulado.validadas + dado.validadas,
-            divergencias: acumulado.divergencias + dado.divergencias,
-            impacto: acumulado.impacto + dado.impacto,
-        }),
-        {
-            lancadas: 0,
-            validadas: 0,
-            divergencias: 0,
-            impacto: 0,
-        }
+    const { resumo, evolucao, carregando, erro } = useDashboard(
+        periodoSelecionado,
+        lojaSelecionada?.lojaId
     );
 
-    const percentualValidacao = totais.lancadas > 0
-        ? Math.round((totais.validadas / totais.lancadas) * 100)
-        : 0;
+    const periodoLabel =
+        periodos.find((periodo) => periodo.valor === periodoSelecionado)?.label ?? "";
+
+    const dadosGrafico = evolucao?.meses ?? [];
 
     const hoje = new Date();
 
@@ -230,43 +62,43 @@ export default function PainelExecutivo() {
     const cards = [
         {
             titulo: "Notas Mensais",
-            valor: totais.lancadas.toLocaleString("pt-BR"),
+            valor: formatarNumero(resumo?.notasAnalisadas ?? 0),
             icone: "bi-journal-text",
             iconeClasse: "icone-dourado",
-            badge: periodoSelecionado,
+            badge: periodoLabel,
             badgeIcone: "bi-calendar3",
             badgeClasse: "badge-amarelo",
             valorClasse: "",
         },
         {
             titulo: "Notas Validadas",
-            valor: totais.validadas.toLocaleString("pt-BR"),
+            valor: formatarNumero(resumo?.notasValidadas ?? 0),
             icone: "bi-patch-check",
             iconeClasse: "icone-verde",
-            badge: `Taxa de validação: ${percentualValidacao}%`,
+            badge: `Taxa de validação: ${formatarNumero(resumo?.percentualValidadas ?? 0)}%`,
             badgeIcone: null,
             badgeClasse: "badge-verde",
             valorClasse: "",
         },
         {
             titulo: "Divergências",
-            valor: `${totais.divergencias} erros`,
+            valor: `${formatarNumero(resumo?.totalDivergencias ?? 0)} erros`,
             icone: "bi-exclamation-triangle",
             iconeClasse: "icone-vermelho",
-            badge: "Em notas validadas",
+            badge: `${formatarNumero(resumo?.divergenciasAbertas ?? 0)} em aberto`,
             badgeIcone: null,
             badgeClasse: "badge-vermelho",
             valorClasse: "valor-vermelho",
         },
         {
-            titulo: "Impacto Financeiro",
-            valor: formatarMoeda(totais.impacto),
-            icone: "bi-funnel-fill",
+            titulo: "Meta de Notas",
+            valor: formatarNumero(resumo?.metaNotas ?? 0),
+            icone: "bi-bullseye",
             iconeClasse: "icone-verde-escuro",
-            badge: "Impacto acumulado",
+            badge: `${formatarNumero(resumo?.percentualMeta ?? 0)}% da meta`,
             badgeIcone: null,
-            badgeClasse: "badge-vermelho",
-            valorClasse: "valor-vermelho",
+            badgeClasse: "badge-verde",
+            valorClasse: "",
         },
     ];
 
@@ -296,18 +128,18 @@ export default function PainelExecutivo() {
                         <div className="filtro-periodo d-flex align-items-center">
                             {periodos.map((periodo, index) => (
                                 <button
-                                    key={periodo}
+                                    key={periodo.valor}
                                     type="button"
-                                    onClick={() => setPeriodoSelecionado(periodo)}
+                                    onClick={() => setPeriodoSelecionado(periodo.valor)}
                                     className={`btn btn-sm filtro-btn ${
-                                        periodoSelecionado === periodo ? "ativo" : ""
+                                        periodoSelecionado === periodo.valor ? "ativo" : ""
                                     }`}
                                 >
                                     {index === 0 && (
                                         <i className="bi bi-calendar3 me-1"></i>
                                     )}
 
-                                    {periodo}
+                                    {periodo.label}
                                 </button>
                             ))}
                         </div>
@@ -323,6 +155,12 @@ export default function PainelExecutivo() {
                     </div>
 
                 </div>
+
+                {erro && (
+                    <div className="alert alert-danger" role="alert">
+                        {erro}
+                    </div>
+                )}
 
                 <div className="row g-3 mb-5">
 
@@ -399,12 +237,12 @@ export default function PainelExecutivo() {
 
                     </div>
 
-                    <div className="grafico-container">
+                    <div className="grafico-container" style={{ opacity: carregando ? 0.5 : 1 }}>
 
                         <ResponsiveContainer width="100%" height="100%">
 
                             <ComposedChart
-                                data={dadosFiltrados}
+                                data={dadosGrafico}
                                 margin={{ top: 20, right: 30, left: 0, bottom: 10 }}
                             >
 
@@ -441,7 +279,7 @@ export default function PainelExecutivo() {
                                 <Tooltip
                                     formatter={(valor, nome) => [
                                         Number(valor).toLocaleString("pt-BR"),
-                                        nome === "lancadas"
+                                        nome === "notasAnalisadas"
                                             ? "Notas lançadas"
                                             : nome === "meta"
                                                 ? "Meta"
@@ -450,7 +288,7 @@ export default function PainelExecutivo() {
                                 />
 
                                 <XAxis
-                                    dataKey="data"
+                                    dataKey="mes"
                                     axisLine={false}
                                     tickLine={false}
                                     tick={{ fill: "#2b2b2b", fontSize: 11 }}
@@ -473,7 +311,7 @@ export default function PainelExecutivo() {
 
                                 <Area
                                     type="linear"
-                                    dataKey="lancadas"
+                                    dataKey="notasAnalisadas"
                                     stroke="#0f3d2e"
                                     strokeWidth={2}
                                     fill="url(#gradienteArea)"
