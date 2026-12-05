@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -8,6 +7,7 @@ import styles from "./upload.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFileArrowUp, faFile, faTrash, faBuilding } from "@fortawesome/free-solid-svg-icons";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import { useAnalise } from "@/hooks/useAnalise";
 
 const tipologias = [
     "NF-e • Mod 55",
@@ -26,12 +26,14 @@ export default function Upload() {
     const [erro, setErro] = useState("");
     const [mensagem, setMensagem] = useState("");
 
-    // Validação dos arquivos XML
+    const { resultado, carregando, erroAnalise, analisar, limparResultado } = useAnalise();
+
     const validarArquivos = async (lista: FileList | File[]) => {
 
         setErro("");
         setMensagem("");
         setArquivos([]);
+        limparResultado();
 
         if (!tipologiaSelecionada) {
             setErro("Selecione uma tipologia fiscal antes de escolher os arquivos.");
@@ -50,26 +52,16 @@ export default function Upload() {
 
         for (const file of selecionados) {
 
-            // Verifica a extensão
             if (!file.name.toLowerCase().endsWith(".xml")) {
                 invalidos.push(`${file.name}: extensão inválida.`);
                 continue;
             }
 
             try {
-
-                // Lê o conteúdo do arquivo
                 const conteudo = await file.text();
-
-                // Analisa a estrutura XML
                 const parser = new DOMParser();
+                const documento = parser.parseFromString(conteudo, "application/xml");
 
-                const documento = parser.parseFromString(
-                    conteudo,
-                    "application/xml"
-                );
-
-                // Verifica erros de estrutura
                 const possuiErro =
                     documento.getElementsByTagName("parsererror").length > 0;
 
@@ -92,40 +84,31 @@ export default function Upload() {
         }
 
         if (validos.length > 0) {
-            setMensagem(
-                `${validos.length} arquivo(s) XML baixado(s) e enviado para comparação.`
-            );
+            setMensagem(`${validos.length} arquivo(s) XML válido(s) pronto(s) para análise.`);
         }
     };
 
-    // Seleção pelo explorador de arquivos
     const selecionarArquivo = (e: ChangeEvent<HTMLInputElement>) => {
-
         const files = e.target.files;
 
         if (files && files.length > 0) {
             void validarArquivos(files);
         }
 
-        // Permite selecionar novamente os mesmos arquivos
         e.target.value = "";
     };
 
-    // Arrastar arquivos para a área
     const arrastarArquivo = (e: DragEvent<HTMLLabelElement>) => {
         e.preventDefault();
         setArrastando(true);
     };
 
-    // Sair da área de upload
     const sairDaArea = (e: DragEvent<HTMLLabelElement>) => {
         e.preventDefault();
         setArrastando(false);
     };
 
-    // Soltar múltiplos arquivos
     const soltarArquivo = (e: DragEvent<HTMLLabelElement>) => {
-
         e.preventDefault();
         setArrastando(false);
 
@@ -136,19 +119,14 @@ export default function Upload() {
         }
     };
 
-    // Remover arquivo individualmente
     const removerArquivo = (index: number) => {
-
-        setArquivos(atual => atual.filter((_, i) => i !== index)
-        );
-
+        setArquivos(atual => atual.filter((_, i) => i !== index));
         setErro("");
         setMensagem("");
+        limparResultado();
     };
 
-    // Formatar tamanho do arquivo
     const formatarTamanho = (bytes: number) => {
-
         if (bytes < 1024) {
             return `${bytes} bytes`;
         }
@@ -156,11 +134,26 @@ export default function Upload() {
         return `${(bytes / 1024).toFixed(2)} KB`;
     };
 
+    const enviarParaAnalise = async () => {
+        if (arquivos.length === 0) {
+            setErro("Selecione pelo menos um arquivo XML válido.");
+            return;
+        }
+
+        setErro("");
+        setMensagem("");
+
+        const dados = await analisar(arquivos);
+
+        if (dados) {
+            setArquivos([]);
+        }
+    };
+
     return (
         <DefaultLayout>
 
             <main className={styles.main}>
-
 
                 <header className={styles.topoDaTela}>
 
@@ -173,11 +166,9 @@ export default function Upload() {
                         <IdentificacaoLoja />
                     </div>
 
-
                 </header>
 
                 <section className={styles.espacoParaUpload}>
-
 
                     <div className={styles.topoEspaco}>
 
@@ -227,15 +218,14 @@ export default function Upload() {
                                         setArquivos([]);
                                         setMensagem("");
                                         setErro("");
+                                        limparResultado();
                                     }}
                                     className={
                                         tipologiaSelecionada === tipologia
                                             ? styles.botaoSelecionado
                                             : styles.botaoTipologia
                                     }
-                                    aria-pressed={
-                                        tipologiaSelecionada === tipologia
-                                    }
+                                    aria-pressed={tipologiaSelecionada === tipologia}
                                 >
                                     {tipologia}
                                 </button>
@@ -245,7 +235,6 @@ export default function Upload() {
                         </div>
 
                     </section>
-
 
                     {tipologiaSelecionada && (
 
@@ -284,15 +273,13 @@ export default function Upload() {
 
                     </label>
 
-
-                    {erro && (
+                    {(erro || erroAnalise) && (
 
                         <div className={styles.mensagemErro}>
-                            {erro}
+                            {erro || erroAnalise}
                         </div>
 
                     )}
-
 
                     {arquivos.length > 0 && (
 
@@ -340,6 +327,15 @@ export default function Upload() {
 
                             ))}
 
+                            <button
+                                type="button"
+                                onClick={enviarParaAnalise}
+                                disabled={carregando}
+                                className={styles.botaoEnviar}
+                            >
+                                {carregando ? "Analisando..." : "Enviar para análise"}
+                            </button>
+
                         </div>
 
                     )}
@@ -348,6 +344,56 @@ export default function Upload() {
 
                         <div className={styles.mensagemSucesso}>
                             {mensagem}
+                        </div>
+
+                    )}
+
+                    {resultado && (
+
+                        <div className={styles.resultado}>
+
+                            <h3>Resultado da análise</h3>
+
+                            <div className={styles.resumoAnalise}>
+                                <div><strong>Total:</strong> {resultado.totalArquivos}</div>
+                                <div><strong>Conformes:</strong> {resultado.conformes}</div>
+                                <div><strong>Com divergências:</strong> {resultado.comDivergencias}</div>
+                                <div><strong>Recusados:</strong> {resultado.recusados}</div>
+                                <div><strong>Duplicados:</strong> {resultado.duplicados}</div>
+                                <div><strong>Já analisadas:</strong> {resultado.jaAnalisadas}</div>
+                                <div><strong>Eventos registrados:</strong> {resultado.eventosRegistrados}</div>
+                                <div><strong>Ignorados:</strong> {resultado.ignorados}</div>
+                            </div>
+
+                            {resultado.arquivos.map((item, index) => (
+
+                                <div
+                                    className={styles.itemResultado}
+                                    key={`${item.arquivo}-${index}`}
+                                >
+
+                                    <strong>{item.arquivo}</strong>
+
+                                    <span>Situação: {item.situacao}</span>
+
+                                    {item.motivo && <span>Motivo: {item.motivo}</span>}
+
+                                    {item.numeroNota && <span>Nota: {item.numeroNota}</span>}
+
+                                    {item.chaveAcesso && <span>Chave: {item.chaveAcesso}</span>}
+
+                                    {item.lojaRazaoSocial && <span>Loja: {item.lojaRazaoSocial}</span>}
+
+                                    {item.resumo && <span>{item.resumo}</span>}
+
+                                    {item.totalDivergencias > 0 && (
+                                        <span>Divergências: {item.totalDivergencias}</span>
+                                    )}
+
+                                </div>
+
+                            ))}
+
                         </div>
 
                     )}
