@@ -14,6 +14,7 @@ import {
     faBuilding,
     faIdBadge,
     faShop,
+    faRightFromBracket,
 } from "@fortawesome/free-solid-svg-icons";
 
 import Sidebar from "./Sidebar";
@@ -21,6 +22,8 @@ import SidebarSection from "./SidebarSection";
 import SidebarItem from "./SidebarItem";
 
 import { useUser } from "@/contexts/UserContext";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AppSidebarProps {
     onAbrirConta: () => void;
@@ -28,6 +31,8 @@ interface AppSidebarProps {
 
 export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
     const [open, setOpen] = useState(false);
+    const { logout } = useAuth();
+    const router = useRouter();
 
     const {
         user,
@@ -167,6 +172,14 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
                     label="Conta"
                     onClick={onAbrirConta}
                     icon={faIdBadge}
+                />
+                <SidebarItem
+                    label="Sair"
+                    icon={faRightFromBracket}
+                    onClick={() => {
+                        logout();
+                        router.replace("/login");
+                    }}
                 />
             </SidebarSection>
         </Sidebar>

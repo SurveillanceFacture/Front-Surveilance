@@ -27,6 +27,7 @@ import {
 
 import { useAnalise } from "@/hooks/useAnalise";
 import { useUser } from "@/contexts/UserContext";
+import { api } from "@/services/api";
 
 const tipologias = [
     "NF-e • Mod 55",
@@ -84,7 +85,7 @@ export default function Upload() {
     }
 
     // Auditor continua utilizando o upload e análise de XML.
-    return <UploadXml />;
+    return <UploadAuditor />;
 }
 
 /* =========================================================
@@ -93,9 +94,21 @@ export default function Upload() {
    Administrador: visualização somente leitura.
 ========================================================= */
 
+function UploadAuditor() {
+    const [dadosLoja, setDadosLoja] = useState(false);
+    return (
+        <>
+            {dadosLoja ? <GestaoDadosGerente somenteLeitura={false} /> : <UploadXml />}
+            <button type="button" className="btn btn-success position-fixed bottom-0 end-0 m-3" onClick={() => setDadosLoja(v => !v)}>
+                {dadosLoja ? "Voltar para XML" : "ERP, produtos, estoque e meta"}
+            </button>
+        </>
+    );
+}
+
 function GestaoDadosGerente({
-    somenteLeitura
-}: GestaoDadosProps) {
+                                somenteLeitura
+                            }: GestaoDadosProps) {
     const [arquivos, setArquivos] = useState<
         Record<TipoArquivo, File | null>
     >({
@@ -105,6 +118,38 @@ function GestaoDadosGerente({
     });
 
     const [meta, setMeta] = useState("");
+    const [aviso, setAviso] = useState("");
+    const [enviando, setEnviando] = useState(false);
+    const { lojaSelecionada } = useUser();
+
+    async function executar(acao: () => Promise<unknown>, ok: string) {
+        setEnviando(true);
+        setAviso("");
+        try {
+            await acao();
+            setAviso(ok);
+        } catch (e: any) {
+            setAviso(e.response?.data?.detail || e.response?.data?.title || "Falha no envio.");
+        } finally {
+            setEnviando(false);
+        }
+    }
+
+    function enviar(tipo: TipoArquivo) {
+        const arquivo = arquivos[tipo];
+        if (!arquivo) return;
+        if (tipo === "catalogo" && !lojaSelecionada) return setAviso("Selecione uma loja no menu.");
+        const url = tipo === "erp" ? "erp" : tipo === "estoque" ? "estoque-inicial" : `lojas/${lojaSelecionada!.lojaId}/catalogo`;
+        const dados = new FormData();
+        dados.append("arquivo", arquivo);
+        void executar(() => api.put(url, dados), `${arquivo.name} enviado.`);
+    }
+
+    function salvarMeta() {
+        if (!lojaSelecionada) return setAviso("Selecione uma loja no menu.");
+        if (!/^\d+$/.test(meta)) return setAviso("Informe a quantidade de notas.");
+        void executar(() => api.put(`lojas/${lojaSelecionada.lojaId}/meta`, { metaMensalNotas: Number(meta) }), "Meta salva.");
+    }
 
     const selecionarArquivo = (
         tipo: TipoArquivo,
@@ -288,12 +333,12 @@ function GestaoDadosGerente({
                                             }
                                             aria-label="Remover arquivo"
                                         >
-                                            <FontAwesomeIcon icon={faTrash} />
-                                        </button>
+                                            <FontAwesomeIcon icon={faTrash} /></button>
+                                        <button type="button" disabled={enviando} onClick={() => enviar(modulo.id)}>Enviar</button>
                                     </div>
                                 )}
 
-                               
+
                             </article>
                         ))}
                     </div>
@@ -318,26 +363,27 @@ function GestaoDadosGerente({
                             </p>
 
                             <label htmlFor="metaLoja">
-                                Valor da meta
+                                Notas por mês
                             </label>
 
                             <div className={styles.campoMeta}>
-                                <span>R$</span>
 
                                 <input
                                     id="metaLoja"
                                     type="number"
                                     min="0"
-                                    step="0.01"
-                                    placeholder="0,00"
+                                    step="1"
+                                    placeholder="Ex.: 500"
                                     value={meta}
                                     disabled={somenteLeitura}
                                     onChange={e => setMeta(e.target.value)}
                                     className={styles.inputMeta}
                                 />
                             </div>
+                            <button type="button" disabled={somenteLeitura || enviando} onClick={salvarMeta}>Salvar meta</button>
+                            {aviso && <p role="status">{aviso}</p>}
 
-                            
+
                         </div>
                     </section>
 
@@ -347,7 +393,7 @@ function GestaoDadosGerente({
                         <p>
                             {somenteLeitura
                                 ? "Você está visualizando os módulos de gestão. As alterações e os envios estão desabilitados para este perfil."
-                                : "A seleção dos arquivos e o preenchimento da meta estão disponíveis. O envio e a integração com a API serão conectados posteriormente."}
+                                : "Selecione o arquivo e clique em Enviar."}
                         </p>
                     </div>
                 </section>
@@ -841,11 +887,11 @@ function UploadXml() {
 
                                                     {item.totalDivergencias >
                                                         0 && (
-                                                        <div
-                                                            className={
-                                                                styles.campo
-                                                            }
-                                                        >
+                                                            <div
+                                                                className={
+                                                                    styles.campo
+                                                                }
+                                                            >
                                                             <span
                                                                 className={
                                                                     styles.campoRotulo
@@ -854,17 +900,17 @@ function UploadXml() {
                                                                 Divergências
                                                             </span>
 
-                                                            <span
-                                                                className={
-                                                                    styles.campoValor
-                                                                }
-                                                            >
+                                                                <span
+                                                                    className={
+                                                                        styles.campoValor
+                                                                    }
+                                                                >
                                                                 {
                                                                     item.totalDivergencias
                                                                 }
                                                             </span>
-                                                        </div>
-                                                    )}
+                                                            </div>
+                                                        )}
                                                 </div>
                                             )}
 

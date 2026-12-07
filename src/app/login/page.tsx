@@ -1,9 +1,10 @@
 
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import Image from "next/image";
 import styles from "./login.module.css";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,16 +20,12 @@ const Login = () => {
     const [carregando, setCarregando] = useState(false);
     const [erro, setErro] = useState("");
 
-    const [sessaoExpirada, setSessaoExpirada] = useState(false);
-
-    useEffect(() => {
-        const parametros = new URLSearchParams(window.location.search);
-
-        if (parametros.get("expirado") === "true") {
-            setSessaoExpirada(true);
-            window.history.replaceState({}, "", "/login");
-        }
-    }, []);
+    const [avisoFechado, setAvisoFechado] = useState(false);
+    const expirado = useSyncExternalStore(
+        () => () => {},
+        () => window.location.search.includes("expirado=true"),
+        () => false
+    );
 
     async function handleLogin(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -45,17 +42,7 @@ const Login = () => {
             router.replace("/painel-executivo");
 
         } catch (error: any) {
-            const detalhe = error.response?.data?.detail;
-
-            if (detalhe) {
-                setErro("Você está com uma senha temporária. Atualize sua senha.");
-                return;
-            }
-
-            setErro(
-                error.response?.data?.message ||
-                "Email ou senha inválidos. Tente novamente."
-            );
+            setErro(error.response?.data?.detail || "Não foi possível entrar.");
         }
         finally {
             setCarregando(false);
@@ -69,10 +56,10 @@ const Login = () => {
                     <div className={styles.headerlogin}>
                         <h1 className={styles.tituloLogin}>Login</h1>
 
-                        <img
-                            className={styles.logo}
-                            src="/imgs/logoSimples.jpg"
-                            alt="logo Surveillance"
+                        <Image width={120} height={120}
+                               className={styles.logo}
+                               src="/imgs/logoSimples.jpg"
+                               alt="logo Surveillance"
                         />
 
                         <h2 className={styles.subTituloLogin}>
@@ -144,12 +131,12 @@ const Login = () => {
                 </div>
             </main>
 
-            {sessaoExpirada && (
+            {expirado && !avisoFechado && (
                 <Notificacao
                     titulo="Sessão expirada"
                     mensagem="Seu acesso expirou. Faça login novamente para continuar."
                     duracao={6000}
-                    onFechar={() => setSessaoExpirada(false)}
+                    onFechar={() => { setAvisoFechado(true); router.replace("/login"); }}
                 />
             )}
         </>

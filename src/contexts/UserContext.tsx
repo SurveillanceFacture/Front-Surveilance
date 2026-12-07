@@ -13,6 +13,7 @@ import {
 
 import { useAuth } from "@/contexts/AuthContext";
 import { listarEmpresas } from "@/services/empresaService";
+import { api } from "@/services/api";
 import type { IEmpresa } from "@/interfaces/IEmpresa";
 
 interface Usuario {
@@ -52,27 +53,33 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const [erroLojas, setErroLojas] = useState<string | null>(null);
     const [lojasCarregadasPara, setLojasCarregadasPara] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (!usuario || !autenticado) {
-            setUser(usuarioInicial);
+    const [anterior, setAnterior] = useState<typeof usuario>(null);
+    if (usuario !== anterior) {
+        setAnterior(usuario);
+        setUser(usuario ? {
+            usuarioId: usuario.usuarioId,
+            name: usuario.nome,
+            role: usuario.tipoUsuario,
+            email: usuario.email ?? "",
+        } : usuarioInicial);
+        if (!usuario) {
             setLojas([]);
             setLojaSelecionada(null);
             setLojasCarregadasPara(null);
             setCarregandoLojas(false);
             setErroLojas(null);
-            return;
         }
+    }
 
-        setUser({
-            usuarioId: usuario.usuarioId,
-            name: usuario.nome,
-            role: usuario.tipoUsuario,
-            email: usuario.email ?? "",
-        });
+    useEffect(() => {
+        if (!usuario || !autenticado) return;
+        api.get(`usuarios/${usuario.usuarioId}/foto`, { responseType: "blob" })
+            .then(r => { if (r.data.size) setUser(a => ({ ...a, avatarUrl: URL.createObjectURL(r.data) })); })
+            .catch(() => {});
     }, [usuario, autenticado]);
 
     useEffect(() => {
-        if (carregando || !autenticado || !usuario) return;
+        if (carregando || !autenticado || !usuario || usuario.deveTrocarSenha) return;
 
         let ativo = true;
 
