@@ -145,15 +145,6 @@ export default function PainelExecutivo() {
                         </div>
                     </div>
 
-                    <div className="d-flex align-items-end ms-auto pt-5">
-                        <button
-                            type="button"
-                            className="btn btn-exportar"
-                        >
-                            Exportar para planilha
-                        </button>
-                    </div>
-
                 </div>
 
                 {erro && (
