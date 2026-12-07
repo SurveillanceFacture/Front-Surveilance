@@ -5,7 +5,20 @@ import type { ChangeEvent, DragEvent } from "react";
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import styles from "./upload.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFileArrowUp, faFile, faTrash, faBuilding } from "@fortawesome/free-solid-svg-icons";
+import {
+    faFileArrowUp,
+    faFile,
+    faTrash,
+    faBuilding,
+    faCircleCheck,
+    faTriangleExclamation,
+    faCircleXmark,
+    faClone,
+    faClockRotateLeft,
+    faListCheck,
+    faFileLines,
+    faBan
+} from "@fortawesome/free-solid-svg-icons";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
 import { useAnalise } from "@/hooks/useAnalise";
 
@@ -17,6 +30,20 @@ const tipologias = [
     "SPED Fiscal / EFD",
     "Outros / Genérico"
 ];
+
+type Tom = "sucesso" | "alerta" | "erro" | "neutro";
+
+const obterTom = (situacao: string): Tom => {
+    const s = (situacao || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+    if (s.includes("recus") || s.includes("erro") || s.includes("invalid") || s.includes("nao conforme")) return "erro";
+    if (s.includes("diverg")) return "alerta";
+    if (s.includes("conforme")) return "sucesso";
+    return "neutro";
+};
 
 export default function Upload() {
 
@@ -352,47 +379,103 @@ export default function Upload() {
 
                         <div className={styles.resultado}>
 
-                            <h3>Resultado da análise</h3>
+                            <h3 className={styles.tituloResultado}>
+                                <FontAwesomeIcon icon={faListCheck} />
+                                Resultado da análise
+                            </h3>
 
                             <div className={styles.resumoAnalise}>
-                                <div><strong>Total:</strong> {resultado.totalArquivos}</div>
-                                <div><strong>Conformes:</strong> {resultado.conformes}</div>
-                                <div><strong>Com divergências:</strong> {resultado.comDivergencias}</div>
-                                <div><strong>Recusados:</strong> {resultado.recusados}</div>
-                                <div><strong>Duplicados:</strong> {resultado.duplicados}</div>
-                                <div><strong>Já analisadas:</strong> {resultado.jaAnalisadas}</div>
-                                <div><strong>Eventos registrados:</strong> {resultado.eventosRegistrados}</div>
-                                <div><strong>Ignorados:</strong> {resultado.ignorados}</div>
+                                {[
+                                    { rotulo: "Total", valor: resultado.totalArquivos, icone: faFileLines, tom: "neutro" },
+                                    { rotulo: "Conformes", valor: resultado.conformes, icone: faCircleCheck, tom: "sucesso" },
+                                    { rotulo: "Com divergências", valor: resultado.comDivergencias, icone: faTriangleExclamation, tom: "alerta" },
+                                    { rotulo: "Recusados", valor: resultado.recusados, icone: faCircleXmark, tom: "erro" },
+                                    { rotulo: "Duplicados", valor: resultado.duplicados, icone: faClone, tom: "neutro" },
+                                    { rotulo: "Já analisadas", valor: resultado.jaAnalisadas, icone: faClockRotateLeft, tom: "neutro" },
+                                    { rotulo: "Eventos registrados", valor: resultado.eventosRegistrados, icone: faListCheck, tom: "neutro" },
+                                    { rotulo: "Ignorados", valor: resultado.ignorados, icone: faBan, tom: "neutro" },
+                                ].map((card) => (
+                                    <div
+                                        key={card.rotulo}
+                                        className={`${styles.cardResumo} ${styles[`tom_${card.tom}`]}`}
+                                    >
+                                        <FontAwesomeIcon icon={card.icone} className={styles.iconeCard} />
+                                        <span className={styles.valorCard}>{card.valor}</span>
+                                        <span className={styles.rotuloCard}>{card.rotulo}</span>
+                                    </div>
+                                ))}
                             </div>
 
-                            {resultado.arquivos.map((item, index) => (
+                            <div className={styles.listaResultados}>
 
-                                <div
-                                    className={styles.itemResultado}
-                                    key={`${item.arquivo}-${index}`}
-                                >
+                                {resultado.arquivos.map((item, index) => {
 
-                                    <strong>{item.arquivo}</strong>
+                                    const tom = obterTom(item.situacao);
 
-                                    <span>Situação: {item.situacao}</span>
+                                    return (
+                                        <article
+                                            className={`${styles.itemResultado} ${styles[`borda_${tom}`]}`}
+                                            key={`${item.arquivo}-${index}`}
+                                        >
 
-                                    {item.motivo && <span>Motivo: {item.motivo}</span>}
+                                            <div className={styles.itemTopo}>
+                                                <div className={styles.itemNome}>
+                                                    <FontAwesomeIcon icon={faFile} />
+                                                    <strong>{item.arquivo}</strong>
+                                                </div>
 
-                                    {item.numeroNota && <span>Nota: {item.numeroNota}</span>}
+                                                <span className={`${styles.badge} ${styles[`tom_${tom}`]}`}>
+                                                    {item.situacao}
+                                                </span>
+                                            </div>
 
-                                    {item.chaveAcesso && <span>Chave: {item.chaveAcesso}</span>}
+                                            {(item.numeroNota || item.lojaRazaoSocial || item.totalDivergencias > 0) && (
+                                                <div className={styles.itemDetalhes}>
+                                                    {item.numeroNota && (
+                                                        <div className={styles.campo}>
+                                                            <span className={styles.campoRotulo}>Nota</span>
+                                                            <span className={styles.campoValor}>{item.numeroNota}</span>
+                                                        </div>
+                                                    )}
 
-                                    {item.lojaRazaoSocial && <span>Loja: {item.lojaRazaoSocial}</span>}
+                                                    {item.lojaRazaoSocial && (
+                                                        <div className={styles.campo}>
+                                                            <span className={styles.campoRotulo}>Loja</span>
+                                                            <span className={styles.campoValor}>{item.lojaRazaoSocial}</span>
+                                                        </div>
+                                                    )}
 
-                                    {item.resumo && <span>{item.resumo}</span>}
+                                                    {item.totalDivergencias > 0 && (
+                                                        <div className={styles.campo}>
+                                                            <span className={styles.campoRotulo}>Divergências</span>
+                                                            <span className={styles.campoValor}>{item.totalDivergencias}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
 
-                                    {item.totalDivergencias > 0 && (
-                                        <span>Divergências: {item.totalDivergencias}</span>
-                                    )}
+                                            {item.chaveAcesso && (
+                                                <div className={styles.campo}>
+                                                    <span className={styles.campoRotulo}>Chave de acesso</span>
+                                                    <code className={styles.chave}>{item.chaveAcesso}</code>
+                                                </div>
+                                            )}
 
-                                </div>
+                                            {item.motivo && (
+                                                <p className={styles.motivo}>
+                                                    <strong>Motivo:</strong> {item.motivo}
+                                                </p>
+                                            )}
 
-                            ))}
+                                            {item.resumo && (
+                                                <p className={styles.resumoItem}>{item.resumo}</p>
+                                            )}
+
+                                        </article>
+                                    );
+                                })}
+
+                            </div>
 
                         </div>
 
