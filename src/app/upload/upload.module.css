@@ -572,3 +572,452 @@
         min-height: 200px;
     }
 }
+
+
+
+/* =====================================================
+   GESTÃO DE DADOS - GERENTE E ADMINISTRADOR
+===================================================== */
+
+.painelGerente {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin-top: 24px;
+}
+
+/* Cabeçalho */
+
+.cabecalhoGerente {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 3%;
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+}
+
+.cabecalhoGerente h2 {
+    margin: 12px 0 8px;
+    color: #292929;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.cabecalhoGerente p {
+    max-width: 650px;
+    margin: 0;
+    color: #777;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.tagGerente {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: #e9f4ee;
+    color: #28634d;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+
+.iconeCabecalhoGerente {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #eaf3ee;
+    color: #28634d;
+    font-size: 28px;
+}
+
+/* Aviso de acesso */
+
+.avisoSomenteLeitura {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 8px 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    background: #f5f5f5;
+    color: #666;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Título da seção */
+
+.tituloSecaoGestao {
+    margin-bottom: -8px;
+}
+
+.tituloSecaoGestao h2 {
+    margin: 0 0 6px;
+    color: #292929;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.tituloSecaoGestao p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+/* Cards */
+
+.gridGestao {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.cardGestao,
+.cardMeta {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.cardGestao {
+    display: flex;
+    flex-direction: column;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.cardGestao:hover {
+    border-color: #cbded2;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .04);
+}
+
+.topoCardGestao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.iconeGestao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #eaf3ee;
+    color: #28634d;
+    font-size: 18px;
+}
+
+.tagArquivo {
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: #f1f1f1;
+    color: #666;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.cardGestao h3,
+.cardMeta h3 {
+    margin: 0 0 9px;
+    color: #292929;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.descricaoGestao {
+    min-height: 66px;
+    margin: 0 0 10px;
+    color: #777;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.detalheGestao {
+    margin-bottom: 20px;
+    color: #999;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Seleção de JSON */
+
+.seletorJson {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    padding: 12px;
+    border: 1px dashed #9bb7a8;
+    border-radius: 8px;
+    background: #f7faf8;
+    color: #28634d;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.seletorJson:hover {
+    border-color: #28634d;
+    background: #eaf3ee;
+}
+
+.seletorDesabilitado {
+    border-color: #ddd;
+    background: #f3f3f3;
+    color: #999;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Arquivo selecionado */
+
+.arquivoGerente {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 7px;
+    background: #f5f7f5;
+    color: #28634d;
+    font-size: 12px;
+}
+
+.arquivoGerente > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.arquivoGerente button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+    border: none;
+    background: transparent;
+    color: #b33c3c;
+    cursor: pointer;
+}
+
+.arquivoGerente button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+/* Endpoint de referência */
+
+.endpointGestao {
+    display: block;
+    margin-top: auto;
+    padding-top: 18px;
+    color: #999;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+/* Meta */
+
+.cardMeta {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.conteudoMeta {
+    flex: 1;
+    min-width: 0;
+}
+
+.conteudoMeta p {
+    margin: 0 0 18px;
+    color: #777;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.conteudoMeta label {
+    display: block;
+    margin-bottom: 8px;
+    color: #444;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.campoMeta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 420px;
+    padding: 0 12px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    color: #777;
+}
+
+.campoMeta:focus-within {
+    border-color: #28634d;
+}
+
+.inputMeta {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #333;
+    font-size: 14px;
+}
+
+.inputMeta:disabled {
+    color: #777;
+    cursor: not-allowed;
+}
+
+.cardSomenteLeitura {
+    background: #fcfcfc;
+}
+
+.cardSomenteLeitura .seletorJson {
+    opacity: .65;
+}
+
+.cardSomenteLeitura .campoMeta {
+    background: #f2f2f2;
+}
+
+/* Aviso inferior */
+
+.avisoIntegracao {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid #e9e9e9;
+    border-radius: 8px;
+    background: #f7f8f7;
+    color: #777;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.avisoIntegracao svg {
+    flex-shrink: 0;
+    color: #28634d;
+}
+
+.avisoIntegracao p {
+    margin: 0;
+}
+
+/* Responsividade */
+
+@media (max-width: 1000px) {
+    .gridGestao {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .gridGestao {
+        grid-template-columns: 1fr;
+    }
+
+    .cabecalhoGerente {
+        padding: 20px;
+    }
+
+    .iconeCabecalhoGerente {
+        display: none;
+    }
+
+    .cardMeta {
+        flex-direction: column;
+    }
+
+    .descricaoGestao {
+        min-height: auto;
+    }
+}
+
+
+/* TEXTOS - GESTÃO DE DADOS */
+
+.cabecalhoGerente h2,
+.tituloSecaoGestao h2,
+.cardGestao h3,
+.cardMeta h3,
+.cabecalhoGerente p,
+.tituloSecaoGestao p,
+.descricaoGestao,
+.detalheGestao,
+.conteudoMeta p,
+.conteudoMeta label,
+.endpointGestao {
+    color: #0C3B2E;
+}
+
+/* Ícones e destaques */
+
+.iconeCabecalhoGerente,
+.iconeGestao,
+.arquivoGerente,
+.avisoIntegracao,
+.avisoIntegracao svg {
+    color: #0C3B2E;
+}
+
+/* Etiquetas */
+
+.tagGerente {
+    color: #0C3B2E;
+    background: #e9f4ee;
+}
+
+.tagArquivo {
+    color: #0C3B2E;
+}
+
+/* Campos */
+
+.campoMeta {
+    color: #0C3B2E;
+}
+
+.inputMeta {
+    color: #0C3B2E;
+}
+
+/* Seleção de arquivos */
+
+.seletorJson {
+    color: #0C3B2E;
+    border-color: #9bb7a8;
+}
+
+/* Aviso de somente leitura */
+
+.avisoSomenteLeitura {
+    color: #0C3B2E;
+}
