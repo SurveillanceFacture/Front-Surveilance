@@ -94,21 +94,50 @@ export default function Upload() {
    Administrador: visualização somente leitura.
 ========================================================= */
 
-function UploadAuditor() {
-    const [dadosLoja, setDadosLoja] = useState(false);
+function CabecalhoUpload() {
     return (
-        <>
-            {dadosLoja ? <GestaoDadosGerente somenteLeitura={false} /> : <UploadXml />}
-            <button type="button" className="btn btn-success position-fixed bottom-0 end-0 m-3" onClick={() => setDadosLoja(v => !v)}>
-                {dadosLoja ? "Voltar para XML" : "ERP, produtos, estoque e meta"}
-            </button>
-        </>
+        <header className={styles.topoDaTela}>
+            <h1 className={styles.titulo}>
+                Upload dos arquivos da loja
+            </h1>
+
+            <div className={styles.espacoSubtitulo}>
+                <FontAwesomeIcon icon={faBuilding} />
+                <IdentificacaoLoja />
+            </div>
+        </header>
     );
 }
 
-function GestaoDadosGerente({
-                                somenteLeitura
-                            }: GestaoDadosProps) {
+/* Auditor: tela única com todos os uploads (XML, ERP, catálogo, estoque e meta). */
+function UploadAuditor() {
+    return (
+        <DefaultLayout>
+            <main className={styles.main}>
+                <CabecalhoUpload />
+                <SecaoXml />
+                <SecaoGestao somenteLeitura={false} />
+            </main>
+        </DefaultLayout>
+    );
+}
+
+/* Gerente e Administrador: apenas a gestão de dados (administrador em somente leitura). */
+function GestaoDadosGerente({ somenteLeitura }: GestaoDadosProps) {
+    return (
+        <DefaultLayout>
+            <main className={styles.main}>
+                <CabecalhoUpload />
+                <SecaoGestao somenteLeitura={somenteLeitura} />
+            </main>
+        </DefaultLayout>
+    );
+}
+
+
+function SecaoGestao({
+                         somenteLeitura
+                     }: GestaoDadosProps) {
     const [arquivos, setArquivos] = useState<
         Record<TipoArquivo, File | null>
     >({
@@ -204,201 +233,186 @@ function GestaoDadosGerente({
     ];
 
     return (
-        <DefaultLayout>
-            <main className={styles.main}>
-                <header className={styles.topoDaTela}>
-                    <h1 className={styles.titulo}>
-                        Upload dos arquivos da loja
-                    </h1>
+        <section className={styles.painelGerente}>
+            <div className={styles.cabecalhoGerente}>
+                <div>
+                    <span className={styles.tagGerente}>
+                        ÁREA DE GESTÃO
+                    </span>
 
-                    <div className={styles.espacoSubtitulo}>
-                        <FontAwesomeIcon icon={faBuilding} />
-                        <IdentificacaoLoja />
-                    </div>
-                </header>
+                    <h2>
+                        Gerenciamento de informações
+                    </h2>
 
-                <section className={styles.painelGerente}>
-                    <div className={styles.cabecalhoGerente}>
-                        <div>
-                            <span className={styles.tagGerente}>
-                                ÁREA DE GESTÃO
-                            </span>
+                    <p>
+                        Atualize e acompanhe os dados operacionais
+                        utilizados pelo Surveillance nas análises
+                        da sua loja.
+                    </p>
 
-                            <h2>
-                                Gerenciamento de informações
-                            </h2>
+                    {somenteLeitura && (
+                        <span className={styles.avisoSomenteLeitura}>
+                            <FontAwesomeIcon icon={faBan} />
+                            Visualização somente leitura
+                        </span>
+                    )}
+                </div>
 
-                            <p>
-                                Atualize e acompanhe os dados operacionais
-                                utilizados pelo Surveillance nas análises
-                                da sua loja.
-                            </p>
+                <div className={styles.iconeCabecalhoGerente}>
+                    <FontAwesomeIcon icon={faBuilding} />
+                </div>
+            </div>
 
-                            {somenteLeitura && (
-                                <span className={styles.avisoSomenteLeitura}>
-                                    <FontAwesomeIcon icon={faBan} />
-                                    Visualização somente leitura
-                                </span>
-                            )}
-                        </div>
+            <div className={styles.tituloSecaoGestao}>
+                <h2>Dados operacionais</h2>
+                <p>
+                    Arquivos responsáveis por alimentar as informações
+                    da loja.
+                </p>
+            </div>
 
-                        <div className={styles.iconeCabecalhoGerente}>
-                            <FontAwesomeIcon icon={faBuilding} />
-                        </div>
-                    </div>
-
-                    <div className={styles.tituloSecaoGestao}>
-                        <h2>Dados operacionais</h2>
-                        <p>
-                            Arquivos responsáveis por alimentar as informações
-                            da loja.
-                        </p>
-                    </div>
-
-                    <div className={styles.gridGestao}>
-                        {modulos.map(modulo => (
-                            <article
-                                key={modulo.id}
-                                className={`${styles.cardGestao} ${
-                                    somenteLeitura
-                                        ? styles.cardSomenteLeitura
-                                        : ""
-                                }`}
-                            >
-                                <div className={styles.topoCardGestao}>
-                                    <div className={styles.iconeGestao}>
-                                        <FontAwesomeIcon icon={faFileArrowUp} />
-                                    </div>
-
-                                    <span className={styles.tagArquivo}>
-                                        JSON
-                                    </span>
-                                </div>
-
-                                <h3>{modulo.titulo}</h3>
-
-                                <p className={styles.descricaoGestao}>
-                                    {modulo.descricao}
-                                </p>
-
-                                <span className={styles.detalheGestao}>
-                                    {modulo.detalhe}
-                                </span>
-
-                                <label
-                                    className={`${styles.seletorJson} ${
-                                        somenteLeitura
-                                            ? styles.seletorDesabilitado
-                                            : ""
-                                    }`}
-                                >
-                                    <FontAwesomeIcon icon={faFile} />
-
-                                    {somenteLeitura
-                                        ? "Seleção indisponível"
-                                        : "Selecionar arquivo JSON"}
-
-                                    <input
-                                        type="file"
-                                        accept=".json,application/json"
-                                        hidden
-                                        disabled={somenteLeitura}
-                                        onChange={e => {
-                                            selecionarArquivo(
-                                                modulo.id,
-                                                e.target.files?.[0] ?? null
-                                            );
-
-                                            e.target.value = "";
-                                        }}
-                                    />
-                                </label>
-
-                                {arquivos[modulo.id] && (
-                                    <div className={styles.arquivoGerente}>
-                                        <FontAwesomeIcon icon={faFile} />
-
-                                        <span title={arquivos[modulo.id]?.name}>
-                                            {arquivos[modulo.id]?.name}
-                                        </span>
-
-                                        <button
-                                            type="button"
-                                            disabled={somenteLeitura}
-                                            onClick={() =>
-                                                selecionarArquivo(
-                                                    modulo.id,
-                                                    null
-                                                )
-                                            }
-                                            aria-label="Remover arquivo"
-                                        >
-                                            <FontAwesomeIcon icon={faTrash} /></button>
-                                        <button type="button" disabled={enviando} onClick={() => enviar(modulo.id)}>Enviar</button>
-                                    </div>
-                                )}
-
-
-                            </article>
-                        ))}
-                    </div>
-
-                    <section
-                        className={`${styles.cardMeta} ${
+            <div className={styles.gridGestao}>
+                {modulos.map(modulo => (
+                    <article
+                        key={modulo.id}
+                        className={`${styles.cardGestao} ${
                             somenteLeitura
                                 ? styles.cardSomenteLeitura
                                 : ""
                         }`}
                     >
-                        <div className={styles.iconeGestao}>
-                            <FontAwesomeIcon icon={faListCheck} />
-                        </div>
-
-                        <div className={styles.conteudoMeta}>
-                            <h3>Meta da loja</h3>
-
-                            <p>
-                                Defina ou acompanhe a meta utilizada
-                                no monitoramento dos resultados.
-                            </p>
-
-                            <label htmlFor="metaLoja">
-                                Notas por mês
-                            </label>
-
-                            <div className={styles.campoMeta}>
-
-                                <input
-                                    id="metaLoja"
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    placeholder="Ex.: 500"
-                                    value={meta}
-                                    disabled={somenteLeitura}
-                                    onChange={e => setMeta(e.target.value)}
-                                    className={styles.inputMeta}
-                                />
+                        <div className={styles.topoCardGestao}>
+                            <div className={styles.iconeGestao}>
+                                <FontAwesomeIcon icon={faFileArrowUp} />
                             </div>
-                            <button type="button" disabled={somenteLeitura || enviando} onClick={salvarMeta}>Salvar meta</button>
-                            {aviso && <p role="status">{aviso}</p>}
 
-
+                            <span className={styles.tagArquivo}>
+                                JSON
+                            </span>
                         </div>
-                    </section>
 
-                    <div className={styles.avisoIntegracao}>
-                        <FontAwesomeIcon icon={faFileLines} />
+                        <h3>{modulo.titulo}</h3>
 
-                        <p>
-                            {somenteLeitura
-                                ? "Você está visualizando os módulos de gestão. As alterações e os envios estão desabilitados para este perfil."
-                                : "Selecione o arquivo e clique em Enviar."}
+                        <p className={styles.descricaoGestao}>
+                            {modulo.descricao}
                         </p>
+
+                        <span className={styles.detalheGestao}>
+                            {modulo.detalhe}
+                        </span>
+
+                        <label
+                            className={`${styles.seletorJson} ${
+                                somenteLeitura
+                                    ? styles.seletorDesabilitado
+                                    : ""
+                            }`}
+                        >
+                            <FontAwesomeIcon icon={faFile} />
+
+                            {somenteLeitura
+                                ? "Seleção indisponível"
+                                : "Selecionar arquivo JSON"}
+
+                            <input
+                                type="file"
+                                accept=".json,application/json"
+                                hidden
+                                disabled={somenteLeitura}
+                                onChange={e => {
+                                    selecionarArquivo(
+                                        modulo.id,
+                                        e.target.files?.[0] ?? null
+                                    );
+
+                                    e.target.value = "";
+                                }}
+                            />
+                        </label>
+
+                        {arquivos[modulo.id] && (
+                            <div className={styles.arquivoGerente}>
+                                <FontAwesomeIcon icon={faFile} />
+
+                                <span title={arquivos[modulo.id]?.name}>
+                                    {arquivos[modulo.id]?.name}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    disabled={somenteLeitura}
+                                    onClick={() =>
+                                        selecionarArquivo(
+                                            modulo.id,
+                                            null
+                                        )
+                                    }
+                                    aria-label="Remover arquivo"
+                                >
+                                    <FontAwesomeIcon icon={faTrash} /></button>
+                                <button type="button" disabled={enviando} onClick={() => enviar(modulo.id)}>Enviar</button>
+                            </div>
+                        )}
+
+
+                    </article>
+                ))}
+            </div>
+
+            <section
+                className={`${styles.cardMeta} ${
+                    somenteLeitura
+                        ? styles.cardSomenteLeitura
+                        : ""
+                }`}
+            >
+                <div className={styles.iconeGestao}>
+                    <FontAwesomeIcon icon={faListCheck} />
+                </div>
+
+                <div className={styles.conteudoMeta}>
+                    <h3>Meta da loja</h3>
+
+                    <p>
+                        Defina ou acompanhe a meta utilizada
+                        no monitoramento dos resultados.
+                    </p>
+
+                    <label htmlFor="metaLoja">
+                        Notas por mês
+                    </label>
+
+                    <div className={styles.campoMeta}>
+
+                        <input
+                            id="metaLoja"
+                            type="number"
+                            min="0"
+                            step="1"
+                            placeholder="Ex.: 500"
+                            value={meta}
+                            disabled={somenteLeitura}
+                            onChange={e => setMeta(e.target.value)}
+                            className={styles.inputMeta}
+                        />
                     </div>
-                </section>
-            </main>
-        </DefaultLayout>
+                    <button type="button" disabled={somenteLeitura || enviando} onClick={salvarMeta}>Salvar meta</button>
+                    {aviso && <p role="status">{aviso}</p>}
+
+
+                </div>
+            </section>
+
+            <div className={styles.avisoIntegracao}>
+                <FontAwesomeIcon icon={faFileLines} />
+
+                <p>
+                    {somenteLeitura
+                        ? "Você está visualizando os módulos de gestão. As alterações e os envios estão desabilitados para este perfil."
+                        : "Selecione o arquivo e clique em Enviar."}
+                </p>
+            </div>
+        </section>
     );
 }
 
@@ -407,7 +421,7 @@ function GestaoDadosGerente({
    Mantida para o perfil Auditor.
 ========================================================= */
 
-function UploadXml() {
+function SecaoXml() {
     const [tipologiaSelecionada, setTipologiaSelecionada] = useState("");
     const [arquivos, setArquivos] = useState<File[]>([]);
     const [arrastando, setArrastando] = useState(false);
@@ -551,411 +565,396 @@ function UploadXml() {
     };
 
     return (
-        <DefaultLayout>
-            <main className={styles.main}>
-                <header className={styles.topoDaTela}>
-                    <h1 className={styles.titulo}>
-                        Upload de arquivos XML
-                    </h1>
+        <section className={styles.espacoParaUpload}>
+            <div className={styles.topoEspaco}>
+                <FontAwesomeIcon
+                    icon={faFileArrowUp}
+                    className={styles.iconeUpload}
+                />
 
-                    <div className={styles.espacoSubtitulo}>
-                        <FontAwesomeIcon icon={faBuilding} />
-                        <IdentificacaoLoja />
-                    </div>
-                </header>
+                <div className={styles.informacoes}>
+                    <h3 className={styles.tituloInfo}>
+                        Upload Exclusivo de Arquivos
+                    </h3>
 
-                <section className={styles.espacoParaUpload}>
-                    <div className={styles.topoEspaco}>
-                        <FontAwesomeIcon
-                            icon={faFileArrowUp}
-                            className={styles.iconeUpload}
-                        />
+                    <p className={styles.subtituloInfo}>
+                        Recepção direta para motor de conferência
+                        fiscal sintática e semântica
+                    </p>
+                </div>
+            </div>
 
-                        <div className={styles.informacoes}>
-                            <h3 className={styles.tituloInfo}>
-                                Upload Exclusivo de Arquivos
-                            </h3>
+            <section className={styles.selecaoTipologia}>
+                <div className={styles.tituloTipologia}>
+                    <span className={styles.numeroindicativo}>
+                        1
+                    </span>
 
-                            <p className={styles.subtituloInfo}>
-                                Recepção direta para motor de conferência
-                                fiscal sintática e semântica
-                            </p>
-                        </div>
-                    </div>
+                    <h3 className={styles.txtindicativo}>
+                        Selecione a Tipologia Fiscal:
+                    </h3>
+                </div>
 
-                    <section className={styles.selecaoTipologia}>
-                        <div className={styles.tituloTipologia}>
-                            <span className={styles.numeroindicativo}>
-                                1
-                            </span>
+                <div className={styles.listaTipologias}>
+                    {tipologias.map(tipologia => (
+                        <button
+                            type="button"
+                            key={tipologia}
+                            onClick={() => {
+                                setTipologiaSelecionada(tipologia);
+                                setArquivos([]);
+                                setMensagem("");
+                                setErro("");
+                                limparResultado();
+                            }}
+                            className={
+                                tipologiaSelecionada === tipologia
+                                    ? styles.botaoSelecionado
+                                    : styles.botaoTipologia
+                            }
+                            aria-pressed={
+                                tipologiaSelecionada === tipologia
+                            }
+                        >
+                            {tipologia}
+                        </button>
+                    ))}
+                </div>
+            </section>
 
-                            <h3 className={styles.txtindicativo}>
-                                Selecione a Tipologia Fiscal:
-                            </h3>
-                        </div>
+            {tipologiaSelecionada && (
+                <p className={styles.tipologiaEscolhida}>
+                    Tipologia selecionada:{" "}
+                    <strong>{tipologiaSelecionada}</strong>
+                </p>
+            )}
 
-                        <div className={styles.listaTipologias}>
-                            {tipologias.map(tipologia => (
-                                <button
-                                    type="button"
-                                    key={tipologia}
-                                    onClick={() => {
-                                        setTipologiaSelecionada(tipologia);
-                                        setArquivos([]);
-                                        setMensagem("");
-                                        setErro("");
-                                        limparResultado();
-                                    }}
-                                    className={
-                                        tipologiaSelecionada === tipologia
-                                            ? styles.botaoSelecionado
-                                            : styles.botaoTipologia
-                                    }
-                                    aria-pressed={
-                                        tipologiaSelecionada === tipologia
-                                    }
-                                >
-                                    {tipologia}
-                                </button>
-                            ))}
-                        </div>
-                    </section>
+            <label
+                className={`${styles.upload} ${
+                    arrastando ? styles.arrastando : ""
+                }`}
+                onDragOver={arrastarArquivo}
+                onDragLeave={sairDaArea}
+                onDrop={soltarArquivo}
+            >
+                <FontAwesomeIcon icon={faFile} />
 
-                    {tipologiaSelecionada && (
-                        <p className={styles.tipologiaEscolhida}>
-                            Tipologia selecionada:{" "}
-                            <strong>{tipologiaSelecionada}</strong>
-                        </p>
-                    )}
+                <strong>
+                    Arraste e solte os arquivos XML aqui ou
+                    <span> clique para selecionar</span>
+                </strong>
 
-                    <label
-                        className={`${styles.upload} ${
-                            arrastando ? styles.arrastando : ""
-                        }`}
-                        onDragOver={arrastarArquivo}
-                        onDragLeave={sairDaArea}
-                        onDrop={soltarArquivo}
-                    >
-                        <FontAwesomeIcon icon={faFile} />
+                <p>
+                    Selecione um ou vários arquivos XML para validação
+                    local.
+                </p>
 
-                        <strong>
-                            Arraste e solte os arquivos XML aqui ou
-                            <span> clique para selecionar</span>
-                        </strong>
+                <input
+                    type="file"
+                    accept=".xml,application/xml,text/xml"
+                    multiple
+                    hidden
+                    onChange={selecionarArquivo}
+                />
+            </label>
 
-                        <p>
-                            Selecione um ou vários arquivos XML para validação
-                            local.
-                        </p>
+            {(erro || erroAnalise) && (
+                <div className={styles.mensagemErro}>
+                    {erro || erroAnalise}
+                </div>
+            )}
 
-                        <input
-                            type="file"
-                            accept=".xml,application/xml,text/xml"
-                            multiple
-                            hidden
-                            onChange={selecionarArquivo}
-                        />
-                    </label>
+            {arquivos.length > 0 && (
+                <div className={styles.listaArquivos}>
+                    <h3>
+                        Arquivos selecionados ({arquivos.length})
+                    </h3>
 
-                    {(erro || erroAnalise) && (
-                        <div className={styles.mensagemErro}>
-                            {erro || erroAnalise}
-                        </div>
-                    )}
+                    {arquivos.map((arquivo, index) => (
+                        <div
+                            className={styles.arquivoSelecionado}
+                            key={`${arquivo.name}-${index}`}
+                        >
+                            <div className={styles.informacoesArquivo}>
+                                <FontAwesomeIcon icon={faFile} />
 
-                    {arquivos.length > 0 && (
-                        <div className={styles.listaArquivos}>
-                            <h3>
-                                Arquivos selecionados ({arquivos.length})
-                            </h3>
+                                <div>
+                                    <strong>{arquivo.name}</strong>
 
-                            {arquivos.map((arquivo, index) => (
-                                <div
-                                    className={styles.arquivoSelecionado}
-                                    key={`${arquivo.name}-${index}`}
-                                >
-                                    <div className={styles.informacoesArquivo}>
-                                        <FontAwesomeIcon icon={faFile} />
-
-                                        <div>
-                                            <strong>{arquivo.name}</strong>
-
-                                            <span>
-                                                {formatarTamanho(arquivo.size)}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => removerArquivo(index)}
-                                        className={styles.botaoRemover}
-                                        aria-label={`Remover ${arquivo.name}`}
-                                    >
-                                        <FontAwesomeIcon icon={faTrash} />
-                                    </button>
+                                    <span>
+                                        {formatarTamanho(arquivo.size)}
+                                    </span>
                                 </div>
-                            ))}
+                            </div>
 
                             <button
                                 type="button"
-                                onClick={enviarParaAnalise}
-                                disabled={carregando}
-                                className={styles.botaoEnviar}
+                                onClick={() => removerArquivo(index)}
+                                className={styles.botaoRemover}
+                                aria-label={`Remover ${arquivo.name}`}
                             >
-                                {carregando
-                                    ? "Analisando..."
-                                    : "Enviar para análise"}
+                                <FontAwesomeIcon icon={faTrash} />
                             </button>
                         </div>
-                    )}
+                    ))}
 
-                    {mensagem && (
-                        <div className={styles.mensagemSucesso}>
-                            {mensagem}
-                        </div>
-                    )}
+                    <button
+                        type="button"
+                        onClick={enviarParaAnalise}
+                        disabled={carregando}
+                        className={styles.botaoEnviar}
+                    >
+                        {carregando
+                            ? "Analisando..."
+                            : "Enviar para análise"}
+                    </button>
+                </div>
+            )}
 
-                    {resultado && (
-                        <div className={styles.resultado}>
-                            <h3 className={styles.tituloResultado}>
-                                <FontAwesomeIcon icon={faListCheck} />
-                                Resultado da análise
-                            </h3>
+            {mensagem && (
+                <div className={styles.mensagemSucesso}>
+                    {mensagem}
+                </div>
+            )}
 
-                            <div className={styles.resumoAnalise}>
-                                {[
-                                    {
-                                        rotulo: "Total",
-                                        valor: resultado.totalArquivos,
-                                        icone: faFileLines,
-                                        tom: "neutro"
-                                    },
-                                    {
-                                        rotulo: "Conformes",
-                                        valor: resultado.conformes,
-                                        icone: faCircleCheck,
-                                        tom: "sucesso"
-                                    },
-                                    {
-                                        rotulo: "Com divergências",
-                                        valor: resultado.comDivergencias,
-                                        icone: faTriangleExclamation,
-                                        tom: "alerta"
-                                    },
-                                    {
-                                        rotulo: "Recusados",
-                                        valor: resultado.recusados,
-                                        icone: faCircleXmark,
-                                        tom: "erro"
-                                    },
-                                    {
-                                        rotulo: "Duplicados",
-                                        valor: resultado.duplicados,
-                                        icone: faClone,
-                                        tom: "neutro"
-                                    },
-                                    {
-                                        rotulo: "Já analisadas",
-                                        valor: resultado.jaAnalisadas,
-                                        icone: faClockRotateLeft,
-                                        tom: "neutro"
-                                    },
-                                    {
-                                        rotulo: "Eventos registrados",
-                                        valor: resultado.eventosRegistrados,
-                                        icone: faListCheck,
-                                        tom: "neutro"
-                                    },
-                                    {
-                                        rotulo: "Ignorados",
-                                        valor: resultado.ignorados,
-                                        icone: faBan,
-                                        tom: "neutro"
-                                    }
-                                ].map(card => (
-                                    <div
-                                        key={card.rotulo}
-                                        className={`${styles.cardResumo} ${
-                                            styles[`tom_${card.tom}`]
-                                        }`}
-                                    >
-                                        <FontAwesomeIcon
-                                            icon={card.icone}
-                                            className={styles.iconeCard}
-                                        />
+            {resultado && (
+                <div className={styles.resultado}>
+                    <h3 className={styles.tituloResultado}>
+                        <FontAwesomeIcon icon={faListCheck} />
+                        Resultado da análise
+                    </h3>
 
-                                        <span className={styles.valorCard}>
-                                            {card.valor}
-                                        </span>
+                    <div className={styles.resumoAnalise}>
+                        {[
+                            {
+                                rotulo: "Total",
+                                valor: resultado.totalArquivos,
+                                icone: faFileLines,
+                                tom: "neutro"
+                            },
+                            {
+                                rotulo: "Conformes",
+                                valor: resultado.conformes,
+                                icone: faCircleCheck,
+                                tom: "sucesso"
+                            },
+                            {
+                                rotulo: "Com divergências",
+                                valor: resultado.comDivergencias,
+                                icone: faTriangleExclamation,
+                                tom: "alerta"
+                            },
+                            {
+                                rotulo: "Recusados",
+                                valor: resultado.recusados,
+                                icone: faCircleXmark,
+                                tom: "erro"
+                            },
+                            {
+                                rotulo: "Duplicados",
+                                valor: resultado.duplicados,
+                                icone: faClone,
+                                tom: "neutro"
+                            },
+                            {
+                                rotulo: "Já analisadas",
+                                valor: resultado.jaAnalisadas,
+                                icone: faClockRotateLeft,
+                                tom: "neutro"
+                            },
+                            {
+                                rotulo: "Eventos registrados",
+                                valor: resultado.eventosRegistrados,
+                                icone: faListCheck,
+                                tom: "neutro"
+                            },
+                            {
+                                rotulo: "Ignorados",
+                                valor: resultado.ignorados,
+                                icone: faBan,
+                                tom: "neutro"
+                            }
+                        ].map(card => (
+                            <div
+                                key={card.rotulo}
+                                className={`${styles.cardResumo} ${
+                                    styles[`tom_${card.tom}`]
+                                }`}
+                            >
+                                <FontAwesomeIcon
+                                    icon={card.icone}
+                                    className={styles.iconeCard}
+                                />
 
-                                        <span className={styles.rotuloCard}>
-                                            {card.rotulo}
+                                <span className={styles.valorCard}>
+                                    {card.valor}
+                                </span>
+
+                                <span className={styles.rotuloCard}>
+                                    {card.rotulo}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className={styles.listaResultados}>
+                        {resultado.arquivos.map((item, index) => {
+                            const tom = obterTom(item.situacao);
+
+                            return (
+                                <article
+                                    className={`${
+                                        styles.itemResultado
+                                    } ${styles[`borda_${tom}`]}`}
+                                    key={`${item.arquivo}-${index}`}
+                                >
+                                    <div className={styles.itemTopo}>
+                                        <div className={styles.itemNome}>
+                                            <FontAwesomeIcon
+                                                icon={faFile}
+                                            />
+
+                                            <strong>
+                                                {item.arquivo}
+                                            </strong>
+                                        </div>
+
+                                        <span
+                                            className={`${styles.badge} ${
+                                                styles[`tom_${tom}`]
+                                            }`}
+                                        >
+                                            {item.situacao}
                                         </span>
                                     </div>
-                                ))}
-                            </div>
 
-                            <div className={styles.listaResultados}>
-                                {resultado.arquivos.map((item, index) => {
-                                    const tom = obterTom(item.situacao);
-
-                                    return (
-                                        <article
-                                            className={`${
-                                                styles.itemResultado
-                                            } ${styles[`borda_${tom}`]}`}
-                                            key={`${item.arquivo}-${index}`}
+                                    {(item.numeroNota ||
+                                        item.lojaRazaoSocial ||
+                                        item.totalDivergencias > 0) && (
+                                        <div
+                                            className={
+                                                styles.itemDetalhes
+                                            }
                                         >
-                                            <div className={styles.itemTopo}>
-                                                <div className={styles.itemNome}>
-                                                    <FontAwesomeIcon
-                                                        icon={faFile}
-                                                    />
-
-                                                    <strong>
-                                                        {item.arquivo}
-                                                    </strong>
-                                                </div>
-
-                                                <span
-                                                    className={`${styles.badge} ${
-                                                        styles[`tom_${tom}`]
-                                                    }`}
-                                                >
-                                                    {item.situacao}
-                                                </span>
-                                            </div>
-
-                                            {(item.numeroNota ||
-                                                item.lojaRazaoSocial ||
-                                                item.totalDivergencias > 0) && (
+                                            {item.numeroNota && (
                                                 <div
                                                     className={
-                                                        styles.itemDetalhes
+                                                        styles.campo
                                                     }
                                                 >
-                                                    {item.numeroNota && (
-                                                        <div
-                                                            className={
-                                                                styles.campo
-                                                            }
-                                                        >
-                                                            <span
-                                                                className={
-                                                                    styles.campoRotulo
-                                                                }
-                                                            >
-                                                                Nota
-                                                            </span>
-
-                                                            <span
-                                                                className={
-                                                                    styles.campoValor
-                                                                }
-                                                            >
-                                                                {item.numeroNota}
-                                                            </span>
-                                                        </div>
-                                                    )}
-
-                                                    {item.lojaRazaoSocial && (
-                                                        <div
-                                                            className={
-                                                                styles.campo
-                                                            }
-                                                        >
-                                                            <span
-                                                                className={
-                                                                    styles.campoRotulo
-                                                                }
-                                                            >
-                                                                Loja
-                                                            </span>
-
-                                                            <span
-                                                                className={
-                                                                    styles.campoValor
-                                                                }
-                                                            >
-                                                                {
-                                                                    item.lojaRazaoSocial
-                                                                }
-                                                            </span>
-                                                        </div>
-                                                    )}
-
-                                                    {item.totalDivergencias >
-                                                        0 && (
-                                                            <div
-                                                                className={
-                                                                    styles.campo
-                                                                }
-                                                            >
-                                                            <span
-                                                                className={
-                                                                    styles.campoRotulo
-                                                                }
-                                                            >
-                                                                Divergências
-                                                            </span>
-
-                                                                <span
-                                                                    className={
-                                                                        styles.campoValor
-                                                                    }
-                                                                >
-                                                                {
-                                                                    item.totalDivergencias
-                                                                }
-                                                            </span>
-                                                            </div>
-                                                        )}
-                                                </div>
-                                            )}
-
-                                            {item.chaveAcesso && (
-                                                <div className={styles.campo}>
                                                     <span
                                                         className={
                                                             styles.campoRotulo
                                                         }
                                                     >
-                                                        Chave de acesso
+                                                        Nota
                                                     </span>
 
-                                                    <code
-                                                        className={styles.chave}
+                                                    <span
+                                                        className={
+                                                            styles.campoValor
+                                                        }
                                                     >
-                                                        {item.chaveAcesso}
-                                                    </code>
+                                                        {item.numeroNota}
+                                                    </span>
                                                 </div>
                                             )}
 
-                                            {item.motivo && (
-                                                <p className={styles.motivo}>
-                                                    <strong>Motivo:</strong>{" "}
-                                                    {item.motivo}
-                                                </p>
-                                            )}
-
-                                            {item.resumo && (
-                                                <p
+                                            {item.lojaRazaoSocial && (
+                                                <div
                                                     className={
-                                                        styles.resumoItem
+                                                        styles.campo
                                                     }
                                                 >
-                                                    {item.resumo}
-                                                </p>
+                                                    <span
+                                                        className={
+                                                            styles.campoRotulo
+                                                        }
+                                                    >
+                                                        Loja
+                                                    </span>
+
+                                                    <span
+                                                        className={
+                                                            styles.campoValor
+                                                        }
+                                                    >
+                                                        {
+                                                            item.lojaRazaoSocial
+                                                        }
+                                                    </span>
+                                                </div>
                                             )}
-                                        </article>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-                </section>
-            </main>
-        </DefaultLayout>
+
+                                            {item.totalDivergencias >
+                                                0 && (
+                                                    <div
+                                                        className={
+                                                            styles.campo
+                                                        }
+                                                    >
+                                                    <span
+                                                        className={
+                                                            styles.campoRotulo
+                                                        }
+                                                    >
+                                                        Divergências
+                                                    </span>
+
+                                                        <span
+                                                            className={
+                                                                styles.campoValor
+                                                            }
+                                                        >
+                                                        {
+                                                            item.totalDivergencias
+                                                        }
+                                                    </span>
+                                                    </div>
+                                                )}
+                                        </div>
+                                    )}
+
+                                    {item.chaveAcesso && (
+                                        <div className={styles.campo}>
+                                            <span
+                                                className={
+                                                    styles.campoRotulo
+                                                }
+                                            >
+                                                Chave de acesso
+                                            </span>
+
+                                            <code
+                                                className={styles.chave}
+                                            >
+                                                {item.chaveAcesso}
+                                            </code>
+                                        </div>
+                                    )}
+
+                                    {item.motivo && (
+                                        <p className={styles.motivo}>
+                                            <strong>Motivo:</strong>{" "}
+                                            {item.motivo}
+                                        </p>
+                                    )}
+
+                                    {item.resumo && (
+                                        <p
+                                            className={
+                                                styles.resumoItem
+                                            }
+                                        >
+                                            {item.resumo}
+                                        </p>
+                                    )}
+                                </article>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </section>
     );
 }
