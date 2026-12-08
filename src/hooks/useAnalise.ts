@@ -18,7 +18,7 @@ export function useAnalise() {
             return dados;
         } catch (error: any) {
             const mensagem =
-                error?.response?.data?.message ||
+                error?.response?.data?.detail ||
                 error?.response?.data?.title ||
                 "Não foi possível enviar os arquivos para análise.";
             setErroAnalise(mensagem);
