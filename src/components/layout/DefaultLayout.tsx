@@ -9,7 +9,6 @@ import Conta from "../conta/conta";
 import TrocarSenha from "../conta/TrocarSenha";
 import { useAuth } from "@/contexts/AuthContext";
 import AuthGuard from "@/components/auth/AuthGuard";
-
 import styles from "./DefaultLayout.module.css";
 
 type PageShellProps = {

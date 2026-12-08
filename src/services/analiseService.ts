@@ -1,22 +1,20 @@
-import { IAnaliseResponse } from "@/types/analise";
-import {api} from "@/services/api";
 
-export async function enviarAnalise(arquivos: File[]): Promise<IAnaliseResponse> {
-    try {
-        const formData = new FormData();
+import type { IAnaliseResponse } from "@/interfaces/IAnalise";
+import { api } from "@/services/api";
 
-        arquivos.forEach((arquivo) => {
-            formData.append("arquivos", arquivo);
-        });
+export async function enviarAnalise(
+    arquivos: File[]
+): Promise<IAnaliseResponse> {
+    const formData = new FormData();
 
-        const resposta = await api.post("analises", formData, {
-            headers: {
-                "Content-Type": "multipart/form-data",
-            },
-        });
+    arquivos.forEach((arquivo) => {
+        formData.append("arquivos", arquivo);
+    });
 
-        return resposta.data;
-    } catch (error) {
-        throw error;
-    }
+    const resposta = await api.post<IAnaliseResponse>(
+        "analises",
+        formData
+    );
+
+    return resposta.data;
 }

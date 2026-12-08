@@ -1,3 +1,4 @@
+
 export interface IDivergenciaAnalise {
     [chave: string]: unknown;
 }
@@ -6,7 +7,7 @@ export interface IArquivoAnalise {
     arquivo: string;
     situacao: string;
     motivo: string | null;
-    comparacaoId: string | null;
+    comparacaoId: number | null;
     chaveAcesso: string | null;
     numeroNota: string | null;
     lojaRazaoSocial: string | null;

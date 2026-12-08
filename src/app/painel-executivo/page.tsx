@@ -1,9 +1,18 @@
+
 "use client";
 
 import { useState } from "react";
+
 import DefaultLayout from "@/components/layout/DefaultLayout";
+import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+
 import { useUser } from "@/contexts/UserContext";
 import { useDashboard } from "@/hooks/useDashboard";
+
+import type { PeriodoDashboard } from "@/interfaces/IDashboard";
+
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBuilding } from "@fortawesome/free-solid-svg-icons";
 
 import {
     ComposedChart,
@@ -13,14 +22,10 @@ import {
     YAxis,
     CartesianGrid,
     ResponsiveContainer,
-    Tooltip
+    Tooltip,
 } from "recharts";
 
 import "./PainelExecutivo.css";
-import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBuilding } from "@fortawesome/free-solid-svg-icons";
-import {PeriodoDashboard} from "@/interfaces/IDashboard";
 
 const periodos: { label: string; valor: PeriodoDashboard }[] = [
     { label: "Últimos 30 dias", valor: "Ultimos30Dias" },
@@ -29,23 +34,51 @@ const periodos: { label: string; valor: PeriodoDashboard }[] = [
 ];
 
 const formatarNumero = (valor: number) =>
-    valor.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+    valor.toLocaleString("pt-BR", {
+        maximumFractionDigits: 1,
+    });
+
+const formatarMes = (mes: string) => {
+    const [ano, numeroMes] = mes.split("-");
+
+    if (!ano || !numeroMes) return mes;
+
+    const data = new Date(Number(ano), Number(numeroMes) - 1, 1);
+
+    return data.toLocaleDateString("pt-BR", {
+        month: "short",
+        year: "2-digit",
+    });
+};
 
 export default function PainelExecutivo() {
-    const { lojaSelecionada } = useUser();
+    const { lojaSelecionada, user } = useUser();
+
+    const perfil = (user?.role ?? "").trim().toLowerCase();
+    const isAdministrador = perfil === "administrador";
 
     const [periodoSelecionado, setPeriodoSelecionado] =
         useState<PeriodoDashboard>("Ultimos30Dias");
 
-    const { resumo, evolucao, carregando, erro } = useDashboard(
+    const {
+        resumo,
+        evolucao,
+        carregando,
+        erro,
+    } = useDashboard(
         periodoSelecionado,
         lojaSelecionada?.lojaId
     );
 
     const periodoLabel =
-        periodos.find((periodo) => periodo.valor === periodoSelecionado)?.label ?? "";
+        periodos.find(
+            (periodo) => periodo.valor === periodoSelecionado
+        )?.label ?? "";
 
-    const dadosGrafico = evolucao?.meses ?? [];
+    const dadosGrafico = (evolucao?.meses ?? []).map((item) => ({
+        ...item,
+        mesFormatado: formatarMes(item.mes),
+    }));
 
     const hoje = new Date();
 
@@ -59,46 +92,59 @@ export default function PainelExecutivo() {
     const dataAtualFormatada =
         dataAtual.charAt(0).toUpperCase() + dataAtual.slice(1);
 
+    const possuiMeta = (resumo?.metaNotas ?? 0) > 0;
+
+    const possuiDadosGrafico = dadosGrafico.some(
+        (item) =>
+            item.notasAnalisadas > 0 ||
+            item.notasValidadas > 0 ||
+            (item.meta ?? 0) > 0
+    );
+
     const cards = [
         {
-            titulo: "Notas Mensais",
+            titulo: "Notas analisadas",
             valor: formatarNumero(resumo?.notasAnalisadas ?? 0),
+            descricao: periodoLabel,
             icone: "bi-journal-text",
             iconeClasse: "icone-dourado",
-            badge: periodoLabel,
-            badgeIcone: "bi-calendar3",
             badgeClasse: "badge-amarelo",
             valorClasse: "",
+            badgeIcone: "bi-calendar3",
         },
         {
-            titulo: "Notas Validadas",
+            titulo: "Notas validadas",
             valor: formatarNumero(resumo?.notasValidadas ?? 0),
+            descricao: `${formatarNumero(resumo?.percentualValidadas ?? 0)}% de validação`,
             icone: "bi-patch-check",
             iconeClasse: "icone-verde",
-            badge: `Taxa de validação: ${formatarNumero(resumo?.percentualValidadas ?? 0)}%`,
-            badgeIcone: null,
             badgeClasse: "badge-verde",
             valorClasse: "",
+            badgeIcone: "bi-graph-up",
         },
         {
             titulo: "Divergências",
-            valor: `${formatarNumero(resumo?.totalDivergencias ?? 0)} erros`,
+            valor: formatarNumero(resumo?.totalDivergencias ?? 0),
+            descricao: `${formatarNumero(resumo?.divergenciasAbertas ?? 0)} em aberto`,
             icone: "bi-exclamation-triangle",
             iconeClasse: "icone-vermelho",
-            badge: `${formatarNumero(resumo?.divergenciasAbertas ?? 0)} em aberto`,
-            badgeIcone: null,
             badgeClasse: "badge-vermelho",
             valorClasse: "valor-vermelho",
+            badgeIcone: "bi-exclamation-circle",
         },
         {
-            titulo: "Meta de Notas",
-            valor: formatarNumero(resumo?.metaNotas ?? 0),
+            titulo: "Meta de notas",
+            valor: possuiMeta
+                ? formatarNumero(resumo?.metaNotas ?? 0)
+                : "Não definida",
+            descricao: possuiMeta
+                ? `${formatarNumero(resumo?.percentualMeta ?? 0)}% da meta`
+                : "Nenhuma meta cadastrada",
             icone: "bi-bullseye",
             iconeClasse: "icone-verde-escuro",
-            badge: `${formatarNumero(resumo?.percentualMeta ?? 0)}% da meta`,
-            badgeIcone: null,
             badgeClasse: "badge-verde",
             valorClasse: "",
+            badgeIcone: "bi-flag",
         },
     ];
 
@@ -106,6 +152,7 @@ export default function PainelExecutivo() {
         <DefaultLayout>
             <div className="painel-executivo container-fluid py-4 px-4">
 
+                {/* Cabeçalho */}
                 <div className="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-3">
 
                     <div>
@@ -123,17 +170,19 @@ export default function PainelExecutivo() {
                         </div>
                     </div>
 
-                    <div className="d-flex align-items-center gap-2 painel-filtros">
-
+                    <div className="painel-filtros">
                         <div className="filtro-periodo d-flex align-items-center">
                             {periodos.map((periodo, index) => (
                                 <button
                                     key={periodo.valor}
                                     type="button"
-                                    onClick={() => setPeriodoSelecionado(periodo.valor)}
-                                    className={`btn btn-sm filtro-btn ${
-                                        periodoSelecionado === periodo.valor ? "ativo" : ""
-                                    }`}
+                                    onClick={() =>
+                                        setPeriodoSelecionado(periodo.valor)
+                                    }
+                                    className={`btn btn-sm filtro-btn ${periodoSelecionado === periodo.valor
+                                        ? "ativo"
+                                        : ""
+                                        }`}
                                 >
                                     {index === 0 && (
                                         <i className="bi bi-calendar3 me-1"></i>
@@ -147,12 +196,44 @@ export default function PainelExecutivo() {
 
                 </div>
 
-                {erro && (
-                    <div className="alert alert-danger" role="alert">
-                        {erro}
+                {/* Aviso de perfil */}
+                {isAdministrador && (
+                    <div
+                        className="d-flex align-items-center gap-3 p-3 rounded-3 mb-4"
+                        style={{
+                            backgroundColor: "#F1EFE3",
+                            border: "1px solid #D8CBAE",
+                            borderLeft: "4px solid #0C3B2E",
+                            color: "#0C3B2E",
+                        }}
+                        role="status"
+                    >
+                        <i
+                            className="bi bi-eye-fill fs-4"
+                            style={{ color: "#0C3B2E" }}
+                        ></i>
+
+                        <div>
+                            <strong style={{ color: "#0C3B2E" }}>
+                                Acesso de visualização
+                            </strong>
+
+                            <div style={{ color: "#4A4A4A" }}>
+                                Seu perfil de Administrador possui acesso somente à visualização
+                                das informações deste painel.
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {/* Erro */}
+                {erro && !isAdministrador && (
+                    <div className="alert alert-danger d-flex align-items-center gap-2" role="alert">
+                        <i className="bi bi-exclamation-circle"></i>
+                        <span>{erro}</span>
                     </div>
                 )}
 
+                {/* Indicadores */}
                 <div className="row g-3 mb-5">
 
                     {cards.map((card) => (
@@ -160,67 +241,82 @@ export default function PainelExecutivo() {
                             className="col-12 col-md-6 col-xl-3"
                             key={card.titulo}
                         >
-                            <div className="card-indicador h-100">
-
+                            <div
+                                className="card-indicador h-100"
+                                style={{
+                                    opacity: carregando ? 0.65 : 1,
+                                    transition: "opacity 0.2s ease",
+                                }}
+                            >
                                 <div className="d-flex justify-content-between align-items-start">
                                     <span className="card-titulo">
                                         {card.titulo}
                                     </span>
 
-                                    <i className={`bi ${card.icone} ${card.iconeClasse}`}></i>
+                                    <i
+                                        className={`bi ${card.icone} ${card.iconeClasse}`}
+                                    ></i>
                                 </div>
 
                                 <div className={`card-valor ${card.valorClasse}`}>
-                                    {card.valor}
+                                    {carregando && !resumo
+                                        ? "..."
+                                        : card.valor}
                                 </div>
 
                                 <span className={`card-badge ${card.badgeClasse}`}>
-                                    {card.badgeIcone && (
-                                        <i className={`bi ${card.badgeIcone} me-1`}></i>
-                                    )}
-
-                                    {card.badge}
+                                    <i className={`bi ${card.badgeIcone} me-1`}></i>
+                                    {card.descricao}
                                 </span>
-
                             </div>
                         </div>
                     ))}
 
                 </div>
 
+                {/* Gráfico */}
                 <div className="card-grafico">
 
                     <div className="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-3">
 
                         <div>
                             <span className="grafico-subtitulo">
-                                DESEMPENHO FINANCEIRO
+                                DESEMPENHO OPERACIONAL
                             </span>
 
-                            <h2 className="grafico-titulo mb-0">
-                                Evolução do lançamento de notas
+                            <h2 className="grafico-titulo mb-1">
+                                Evolução das notas fiscais
                             </h2>
+
+                            <span className="text-muted small">
+                                Acompanhamento de notas analisadas, validadas e metas
+                            </span>
                         </div>
 
-                        <div className="grafico-legenda d-flex align-items-center gap-3">
+                        <div className="grafico-legenda d-flex align-items-center gap-3 flex-wrap">
 
                             <span className="d-flex align-items-center gap-1">
                                 <span className="legenda-ponto"></span>
-                                Lançadas
+                                Analisadas
                             </span>
 
                             <span className="d-flex align-items-center gap-1">
-                                <span className="legenda-linha"></span>
-                                Projeção
+                                <span
+                                    style={{
+                                        display: "inline-block",
+                                        width: "18px",
+                                        height: "3px",
+                                        backgroundColor: "#6b9b80",
+                                        borderRadius: "2px",
+                                    }}
+                                ></span>
+                                Validadas
                             </span>
 
                             <span className="d-flex align-items-center gap-1">
                                 <span className="legenda-barra"></span>
-
                                 <span className="legenda-meta">
-                                    Meta
-                                    <br />
-                                    Mensal
+                                    Meta mensal
                                 </span>
                             </span>
 
@@ -228,91 +324,179 @@ export default function PainelExecutivo() {
 
                     </div>
 
-                    <div className="grafico-container" style={{ opacity: carregando ? 0.5 : 1 }}>
+                    <div
+                        className="grafico-container"
+                        style={{
+                            opacity: carregando ? 0.6 : 1,
+                            transition: "opacity 0.2s ease",
+                        }}
+                    >
 
-                        <ResponsiveContainer width="100%" height="100%">
+                        {carregando && !evolucao ? (
+                            <div className="d-flex flex-column justify-content-center align-items-center h-100 gap-2">
+                                <div
+                                    className="spinner-border spinner-border-sm text-success"
+                                    role="status"
+                                ></div>
 
-                            <ComposedChart
-                                data={dadosGrafico}
-                                margin={{ top: 20, right: 30, left: 0, bottom: 10 }}
-                            >
+                                <span className="text-muted small">
+                                    Carregando informações...
+                                </span>
+                            </div>
+                        ) : erro && !evolucao ? (
+                            <div className="d-flex flex-column justify-content-center align-items-center h-100 gap-2 text-center">
+                                <i className="bi bi-bar-chart-line text-muted fs-2"></i>
+                                <span className="text-muted">
+                                    Não foi possível apresentar os dados do gráfico.
+                                </span>
+                            </div>
+                        ) : !possuiDadosGrafico ? (
+                            <div className="d-flex flex-column justify-content-center align-items-center h-100 gap-2 text-center">
+                                <i className="bi bi-bar-chart-line text-muted fs-2"></i>
+                                <strong className="text-muted">
+                                    Nenhum dado disponível
+                                </strong>
+                                <span className="text-muted small">
+                                    Não existem registros para o período selecionado.
+                                </span>
+                            </div>
+                        ) : (
+                            <ResponsiveContainer width="100%" height="100%">
 
-                                <defs>
-                                    <linearGradient
-                                        id="gradienteArea"
-                                        x1="0"
-                                        y1="0"
-                                        x2="0"
-                                        y2="1"
-                                    >
-                                        <stop offset="0%" stopColor="#0f3d2e" stopOpacity={0.25} />
-                                        <stop offset="100%" stopColor="#0f3d2e" stopOpacity={0.02} />
-                                    </linearGradient>
+                                <ComposedChart
+                                    data={dadosGrafico}
+                                    margin={{
+                                        top: 20,
+                                        right: 25,
+                                        left: 0,
+                                        bottom: 10,
+                                    }}
+                                >
 
-                                    <linearGradient
-                                        id="gradienteBarra"
-                                        x1="0"
-                                        y1="0"
-                                        x2="0"
-                                        y2="1"
-                                    >
-                                        <stop offset="0%" stopColor="#b8934f" />
-                                        <stop offset="100%" stopColor="#e3d3ae" />
-                                    </linearGradient>
-                                </defs>
+                                    <defs>
+                                        <linearGradient
+                                            id="gradienteArea"
+                                            x1="0"
+                                            y1="0"
+                                            x2="0"
+                                            y2="1"
+                                        >
+                                            <stop
+                                                offset="0%"
+                                                stopColor="#0f3d2e"
+                                                stopOpacity={0.22}
+                                            />
 
-                                <CartesianGrid
-                                    strokeDasharray="2 4"
-                                    vertical={false}
-                                    stroke="#d9d6c8"
-                                />
+                                            <stop
+                                                offset="100%"
+                                                stopColor="#0f3d2e"
+                                                stopOpacity={0.02}
+                                            />
+                                        </linearGradient>
 
-                                <Tooltip
-                                    formatter={(valor, nome) => [
-                                        Number(valor).toLocaleString("pt-BR"),
-                                        nome === "notasAnalisadas"
-                                            ? "Notas lançadas"
-                                            : nome === "meta"
-                                                ? "Meta"
-                                                : String(nome),
-                                    ]}
-                                />
+                                        <linearGradient
+                                            id="gradienteBarra"
+                                            x1="0"
+                                            y1="0"
+                                            x2="0"
+                                            y2="1"
+                                        >
+                                            <stop offset="0%" stopColor="#b8934f" />
+                                            <stop offset="100%" stopColor="#e3d3ae" />
+                                        </linearGradient>
+                                    </defs>
 
-                                <XAxis
-                                    dataKey="mes"
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fill: "#2b2b2b", fontSize: 11 }}
-                                    dy={10}
-                                />
+                                    <CartesianGrid
+                                        strokeDasharray="3 4"
+                                        vertical={false}
+                                        stroke="#e5e2d8"
+                                    />
 
-                                <YAxis
-                                    axisLine={false}
-                                    tickLine={false}
-                                    domain={[0, "auto"]}
-                                    tick={{ fill: "#6b6b6b", fontSize: 10 }}
-                                />
+                                    <XAxis
+                                        dataKey="mesFormatado"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{
+                                            fill: "#6b6b6b",
+                                            fontSize: 11,
+                                        }}
+                                        dy={10}
+                                    />
 
-                                <Bar
-                                    dataKey="meta"
-                                    barSize={7}
-                                    fill="url(#gradienteBarra)"
-                                    radius={[2, 2, 0, 0]}
-                                />
+                                    <YAxis
+                                        axisLine={false}
+                                        tickLine={false}
+                                        allowDecimals={false}
+                                        domain={[0, "auto"]}
+                                        tick={{
+                                            fill: "#6b6b6b",
+                                            fontSize: 10,
+                                        }}
+                                    />
 
-                                <Area
-                                    type="linear"
-                                    dataKey="notasAnalisadas"
-                                    stroke="#0f3d2e"
-                                    strokeWidth={2}
-                                    fill="url(#gradienteArea)"
-                                    dot={{ r: 3, fill: "#0f3d2e", stroke: "#0f3d2e" }}
-                                    activeDot={{ r: 5 }}
-                                />
+                                    <Tooltip
+                                        contentStyle={{
+                                            borderRadius: "10px",
+                                            border: "1px solid #e5e2d8",
+                                            boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
+                                        }}
+                                        formatter={(valor, nome) => [
+                                            Number(valor ?? 0).toLocaleString("pt-BR"),
+                                            nome === "notasAnalisadas"
+                                                ? "Notas analisadas"
+                                                : nome === "notasValidadas"
+                                                    ? "Notas validadas"
+                                                    : nome === "meta"
+                                                        ? "Meta mensal"
+                                                        : String(nome),
+                                        ]}
+                                        labelFormatter={(label) => String(label)}
+                                    />
 
-                            </ComposedChart>
+                                    <Bar
+                                        dataKey="meta"
+                                        name="Meta mensal"
+                                        barSize={9}
+                                        fill="url(#gradienteBarra)"
+                                        radius={[4, 4, 0, 0]}
+                                    />
 
-                        </ResponsiveContainer>
+                                    <Area
+                                        type="monotone"
+                                        dataKey="notasAnalisadas"
+                                        name="Notas analisadas"
+                                        stroke="#0f3d2e"
+                                        strokeWidth={2.5}
+                                        fill="url(#gradienteArea)"
+                                        dot={{
+                                            r: 3,
+                                            fill: "#0f3d2e",
+                                            stroke: "#ffffff",
+                                            strokeWidth: 1.5,
+                                        }}
+                                        activeDot={{ r: 5 }}
+                                    />
+
+                                    <Area
+                                        type="monotone"
+                                        dataKey="notasValidadas"
+                                        name="Notas validadas"
+                                        stroke="#6b9b80"
+                                        strokeWidth={2}
+                                        fill="none"
+                                        dot={{
+                                            r: 3,
+                                            fill: "#6b9b80",
+                                            stroke: "#ffffff",
+                                            strokeWidth: 1.5,
+                                        }}
+                                        activeDot={{ r: 5 }}
+                                    />
+
+                                </ComposedChart>
+
+                            </ResponsiveContainer>
+                        )}
 
                     </div>
 

@@ -1,13 +1,21 @@
 
-export type RiscoFiscal = "Nenhum" | "Baixo" | "Medio" | "Alto";
+export type RiscoFiscal =
+    | "Nenhum"
+    | "Baixo"
+    | "Medio"
+    | "Alto";
 
-export type GravidadeDivergencia = "Baixa" | "Media" | "Alta";
+export type GravidadeDivergencia =
+    | "Baixa"
+    | "Media"
+    | "Alta"
+    | "Critica";
 
 export type StatusDivergencia =
     | "Aberta"
-    | "Justificada"
+    | "EmAnalise"
     | "Resolvida"
-    | "CorrecaoGerada";
+    | "Justificada";
 
 export type SituacaoCorrecao =
     | "Disponivel"

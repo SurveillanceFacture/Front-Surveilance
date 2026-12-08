@@ -3,6 +3,7 @@
 
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import { useUser } from "@/contexts/UserContext";
 
 import { faBuilding } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -27,7 +28,14 @@ import type {
 
 import "./DivergenciasXml.css";
 
+const POR_PAGINA = 6;
+
 export default function DivergenciasXml() {
+    const { user } = useUser();
+
+    const perfil = (user?.role ?? "").trim().toLowerCase();
+    const isAdministrador = perfil === "administrador";
+
     const {
         carregandoLojas,
         carregando,
@@ -35,7 +43,7 @@ export default function DivergenciasXml() {
         selecionado,
         selecionadoId,
         visiveis,
-        filtrados,
+        totalRegistros,
         resumo,
         carregandoDetalhe,
         processandoAcao,
@@ -70,7 +78,15 @@ export default function DivergenciasXml() {
         recarregarDetalhe,
     } = useDivergencias();
 
-    const inicio = (paginaAtual - 1) * 6;
+    const inicio =
+        totalRegistros === 0
+            ? 0
+            : (paginaAtual - 1) * POR_PAGINA + 1;
+
+    const fim =
+        totalRegistros === 0
+            ? 0
+            : inicio + visiveis.length - 1;
 
     if (carregandoLojas || carregando) {
         return (
@@ -96,16 +112,44 @@ export default function DivergenciasXml() {
                     </div>
                 </div>
 
-                {erro && (
-                    <div className="alert alert-danger" role="alert">
-                        {erro}
+                {/* Aviso de modo de visualização */}
+                {isAdministrador && (
+                    <div
+                        className="d-flex align-items-center gap-3 p-3 rounded-3 mb-4"
+                        style={{
+                            backgroundColor: "#F1EFE3",
+                            border: "1px solid #D8CBAE",
+                            borderLeft: "4px solid #0C3B2E",
+                            color: "#0C3B2E",
+                        }}
+                        role="status"
+                    >
+                        <i
+                            className="bi bi-eye-fill fs-4"
+                            style={{ color: "#0C3B2E" }}
+                        />
+
+                        <div>
+                            <strong>Modo de visualização</strong>
+
+                            <div style={{ color: "#4A4A4A" }}>
+                                Seu perfil de Administrador possui acesso
+                                somente à visualização das informações desta
+                                tela. As ações de alteração estão desabilitadas.
+                            </div>
+                        </div>
                     </div>
                 )}
+
+
 
                 {/* Cards de resumo */}
                 <div className="row g-3 mb-4">
                     {resumo.map((item) => (
-                        <div className="col-6 col-lg-3" key={item.rotulo}>
+                        <div
+                            className="col-6 col-lg-3"
+                            key={item.rotulo}
+                        >
                             <div className={`dx-resumo dx-resumo-${item.classe}`}>
                                 <span className="dx-resumo-rotulo">
                                     {item.rotulo}
@@ -276,16 +320,20 @@ export default function DivergenciasXml() {
 
                                                 <td>
                                                     <div className="dx-fornecedor">
-                                                        {nomeTipoDivergencia(item.tipo)}
+                                                        {nomeTipoDivergencia(
+                                                            item.tipo ?? ""
+                                                        )}
                                                     </div>
 
                                                     <div className="dx-nf">
-                                                        {item.campo}
+                                                        {item.campo ?? "Campo não informado"}
                                                     </div>
                                                 </td>
 
                                                 <td className="dx-mono">
-                                                    {chaveCurta(item.chaveAcesso)}
+                                                    {item.chaveAcesso
+                                                        ? chaveCurta(item.chaveAcesso)
+                                                        : "—"}
                                                 </td>
 
                                                 <td className="dx-mono">
@@ -318,13 +366,9 @@ export default function DivergenciasXml() {
                             {/* Paginação */}
                             <div className="dx-rodape d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <span className="dx-rodape-texto">
-                                    {filtrados.length === 0
+                                    {totalRegistros === 0
                                         ? "0 resultados"
-                                        : `${inicio + 1}–${
-                                              inicio + visiveis.length
-                                          } de ${
-                                              filtrados.length
-                                          } · página ${paginaAtual} de ${totalPaginas}`}
+                                        : `${inicio}–${fim} de ${totalRegistros} resultados · página ${paginaAtual} de ${totalPaginas}`}
                                 </span>
 
                                 <div className="dx-paginacao d-flex align-items-center gap-1">
@@ -439,12 +483,14 @@ export default function DivergenciasXml() {
                                     </div>
 
                                     <h2 className="dx-detalhe-titulo">
-                                        {nomeTipoDivergencia(detalhe.tipo)}
+                                        {nomeTipoDivergencia(
+                                            detalhe.tipo ?? ""
+                                        )}
                                     </h2>
 
                                     <div className="dx-nf mb-4">
                                         Comparação #{detalhe.comparacaoId}
-                                        {detalhe.numeroItem !== null &&
+                                        {detalhe.numeroItem != null &&
                                             ` · Item ${detalhe.numeroItem}`}
                                     </div>
 
@@ -454,7 +500,7 @@ export default function DivergenciasXml() {
                                             <small>Valor no XML</small>
                                             <strong className="dx-diferenca-xml">
                                                 {formatarValorCampo(
-                                                    detalhe.campo,
+                                                    detalhe.campo ?? "",
                                                     detalhe.valorXml
                                                 )}
                                             </strong>
@@ -464,7 +510,7 @@ export default function DivergenciasXml() {
                                             <small>Valor no ERP</small>
                                             <strong className="dx-diferenca-erp">
                                                 {formatarValorCampo(
-                                                    detalhe.campo,
+                                                    detalhe.campo ?? "",
                                                     detalhe.valorErp
                                                 )}
                                             </strong>
@@ -473,14 +519,16 @@ export default function DivergenciasXml() {
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Campo comparado</span>
-                                        <strong>{detalhe.campo}</strong>
+                                        <strong>
+                                            {detalhe.campo ?? "Não informado"}
+                                        </strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Diferença</span>
                                         <strong className="dx-diferenca">
                                             {formatarDiferenca(
-                                                detalhe.campo,
+                                                detalhe.campo ?? "",
                                                 detalhe.valorXml,
                                                 detalhe.valorErp
                                             )}
@@ -532,16 +580,20 @@ export default function DivergenciasXml() {
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Chave de acesso</span>
                                         <strong className="dx-mono">
-                                            {chaveCurta(detalhe.chaveAcesso)}
+                                            {detalhe.chaveAcesso
+                                                ? chaveCurta(detalhe.chaveAcesso)
+                                                : "—"}
                                         </strong>
                                     </div>
 
                                     <div className="dx-linha dx-linha-simples">
                                         <span>Data da detecção</span>
                                         <strong>
-                                            {new Date(
-                                                detalhe.dataDeteccao
-                                            ).toLocaleDateString("pt-BR")}
+                                            {detalhe.dataDeteccao
+                                                ? new Date(
+                                                      detalhe.dataDeteccao
+                                                  ).toLocaleDateString("pt-BR")
+                                                : "—"}
                                         </strong>
                                     </div>
 
@@ -615,53 +667,58 @@ export default function DivergenciasXml() {
                                         </div>
                                     )}
 
-                                    {/* Ações */}
+                                    {/* Ações de alteração: somente Auditor */}
+                                    {!isAdministrador && (
+                                        <div className="row g-2 mt-3">
+                                            {detalhe.status === "Aberta" && (
+                                                <div className="col-12">
+                                                    <button
+                                                        type="button"
+                                                        className="btn dx-btn-secundario w-100"
+                                                        onClick={iniciarAnalise}
+                                                        disabled={processandoAcao}
+                                                    >
+                                                        {processandoAcao
+                                                            ? "Processando..."
+                                                            : "Iniciar análise"}
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {detalhe.status === "EmAnalise" && (
+                                                <>
+                                                    <div className="col-6">
+                                                        <button
+                                                            type="button"
+                                                            className="btn dx-btn-resolver w-100"
+                                                            onClick={() =>
+                                                                abrirModalAcao("resolver")
+                                                            }
+                                                            disabled={processandoAcao}
+                                                        >
+                                                            Resolver
+                                                        </button>
+                                                    </div>
+
+                                                    <div className="col-6">
+                                                        <button
+                                                            type="button"
+                                                            className="btn dx-btn-justificar w-100"
+                                                            onClick={() =>
+                                                                abrirModalAcao("justificar")
+                                                            }
+                                                            disabled={processandoAcao}
+                                                        >
+                                                            Justificar
+                                                        </button>
+                                                    </div>
+                                                </>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* Copiar chave permanece disponível para todos */}
                                     <div className="row g-2 mt-3">
-                                        {detalhe.status === "Aberta" && (
-                                            <div className="col-12">
-                                                <button
-                                                    type="button"
-                                                    className="btn dx-btn-secundario w-100"
-                                                    onClick={iniciarAnalise}
-                                                    disabled={processandoAcao}
-                                                >
-                                                    {processandoAcao
-                                                        ? "Processando..."
-                                                        : "Iniciar análise"}
-                                                </button>
-                                            </div>
-                                        )}
-
-                                        {detalhe.status === "EmAnalise" && (
-                                            <>
-                                                <div className="col-6">
-                                                    <button
-                                                        type="button"
-                                                        className="btn dx-btn-resolver w-100"
-                                                        onClick={() =>
-                                                            abrirModalAcao("resolver")
-                                                        }
-                                                        disabled={processandoAcao}
-                                                    >
-                                                        Resolver
-                                                    </button>
-                                                </div>
-
-                                                <div className="col-6">
-                                                    <button
-                                                        type="button"
-                                                        className="btn dx-btn-justificar w-100"
-                                                        onClick={() =>
-                                                            abrirModalAcao("justificar")
-                                                        }
-                                                        disabled={processandoAcao}
-                                                    >
-                                                        Justificar
-                                                    </button>
-                                                </div>
-                                            </>
-                                        )}
-
                                         <div className="col-12">
                                             <button
                                                 type="button"
@@ -688,8 +745,8 @@ export default function DivergenciasXml() {
                     </div>
                 </div>
 
-                {/* Modal de resolução ou justificativa */}
-                {modalAcao && (
+                {/* Modal de resolução ou justificativa: somente Auditor */}
+                {!isAdministrador && modalAcao && (
                     <div
                         className="dx-modal-overlay"
                         onMouseDown={(e) => {

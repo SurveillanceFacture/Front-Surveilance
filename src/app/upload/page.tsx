@@ -27,6 +27,9 @@ import {
 
 import { useAnalise } from "@/hooks/useAnalise";
 import { useUser } from "@/contexts/UserContext";
+import { useCorrecao } from "@/contexts/CorrecaoContext";
+
+import { documentoCorrecaoService } from "@/services/documentoCorrecaoService";
 import { api } from "@/services/api";
 
 const tipologias = [
@@ -42,6 +45,8 @@ type Tom = "sucesso" | "alerta" | "erro" | "neutro";
 
 type GestaoDadosProps = {
     somenteLeitura: boolean;
+    somenteMeta?: boolean;
+    ocultarMeta?: boolean;
 };
 
 type TipoArquivo = "estoque" | "erp" | "catalogo";
@@ -74,24 +79,43 @@ export default function Upload() {
         .trim()
         .toLowerCase();
 
-    // Gerente e Administrador visualizam a tela de gestão.
-    // Administrador fica em modo somente leitura.
-    if (perfil === "gerente" || perfil === "administrador") {
+    if (perfil === "auditor") {
+        return <UploadAuditor />;
+    }
+
+    if (perfil === "gerente") {
         return (
             <GestaoDadosGerente
-                somenteLeitura={perfil === "administrador"}
+                somenteLeitura={false}
+                somenteMeta
             />
         );
     }
 
-    // Auditor continua utilizando o upload e análise de XML.
-    return <UploadAuditor />;
+    if (perfil === "administrador") {
+        return (
+            <GestaoDadosGerente
+                somenteLeitura
+            />
+        );
+    }
+
+    return (
+        <DefaultLayout>
+            <main className={styles.main}>
+                <CabecalhoUpload />
+
+                <div className={styles.avisoSomenteLeitura}>
+                    Seu perfil não possui permissões para acessar
+                    as ações desta tela.
+                </div>
+            </main>
+        </DefaultLayout>
+    );
 }
 
 /* =========================================================
-   TELA DE GESTÃO DE DADOS
-   Gerente: pode selecionar arquivos e preencher a meta.
-   Administrador: visualização somente leitura.
+   CABEÇALHO
 ========================================================= */
 
 function CabecalhoUpload() {
@@ -109,34 +133,53 @@ function CabecalhoUpload() {
     );
 }
 
-/* Auditor: tela única com todos os uploads (XML, ERP, catálogo, estoque e meta). */
+/* =========================================================
+   TELAS PRINCIPAIS
+========================================================= */
+
 function UploadAuditor() {
     return (
         <DefaultLayout>
             <main className={styles.main}>
                 <CabecalhoUpload />
+
                 <SecaoXml />
-                <SecaoGestao somenteLeitura={false} />
+
+                <SecaoGestao
+                    somenteLeitura={false}
+                    ocultarMeta
+                />
             </main>
         </DefaultLayout>
     );
 }
 
-/* Gerente e Administrador: apenas a gestão de dados (administrador em somente leitura). */
-function GestaoDadosGerente({ somenteLeitura }: GestaoDadosProps) {
+function GestaoDadosGerente({
+    somenteLeitura,
+    somenteMeta = false
+}: GestaoDadosProps) {
     return (
         <DefaultLayout>
             <main className={styles.main}>
                 <CabecalhoUpload />
-                <SecaoGestao somenteLeitura={somenteLeitura} />
+
+                <SecaoGestao
+                    somenteLeitura={somenteLeitura}
+                    somenteMeta={somenteMeta}
+                />
             </main>
         </DefaultLayout>
     );
 }
 
+/* =========================================================
+   GESTÃO DE DADOS
+========================================================= */
 
 function SecaoGestao({
-    somenteLeitura
+    somenteLeitura,
+    somenteMeta = false,
+    ocultarMeta = false
 }: GestaoDadosProps) {
     const [arquivos, setArquivos] = useState<
         Record<TipoArquivo, File | null>
@@ -149,44 +192,146 @@ function SecaoGestao({
     const [meta, setMeta] = useState("");
     const [aviso, setAviso] = useState("");
     const [enviando, setEnviando] = useState(false);
-    const { lojaSelecionada } = useUser();
 
-    async function executar(acao: () => Promise<unknown>, ok: string) {
+    const { lojaSelecionada } = useUser();
+    const { salvarErp } = useCorrecao();
+
+    async function executar(
+        acao: () => Promise<unknown>,
+        ok: string
+    ) {
         setEnviando(true);
         setAviso("");
+
         try {
             await acao();
             setAviso(ok);
         } catch (e: any) {
-            setAviso(e.response?.data?.detail || e.response?.data?.title || "Falha no envio.");
+            setAviso(
+                e.response?.data?.detail ||
+                e.response?.data?.title ||
+                "Falha no envio."
+            );
         } finally {
             setEnviando(false);
         }
     }
 
     function enviar(tipo: TipoArquivo) {
+        if (somenteLeitura || somenteMeta) return;
+
         const arquivo = arquivos[tipo];
+
         if (!arquivo) return;
-        if (tipo === "catalogo" && !lojaSelecionada) return setAviso("Selecione uma loja no menu.");
-        const url = tipo === "erp" ? "erp" : tipo === "estoque" ? "estoque-inicial" : `lojas/${lojaSelecionada!.lojaId}/catalogo`;
+
+        if (tipo === "catalogo" && !lojaSelecionada) {
+            setAviso("Selecione uma loja no menu.");
+            return;
+        }
+
+        const url =
+            tipo === "erp"
+                ? "erp"
+                : tipo === "estoque"
+                    ? "estoque-inicial"
+                    : `lojas/${lojaSelecionada!.lojaId}/catalogo`;
+
         const dados = new FormData();
         dados.append("arquivo", arquivo);
-        void executar(() => api.put(url, dados), `${arquivo.name} enviado.`);
+
+        void executar(
+            () => api.put(url, dados),
+            `${arquivo.name} enviado.`
+        );
     }
 
     function salvarMeta() {
-        if (!lojaSelecionada) return setAviso("Selecione uma loja no menu.");
-        if (!/^\d+$/.test(meta)) return setAviso("Informe a quantidade de notas.");
-        void executar(() => api.put(`lojas/${lojaSelecionada.lojaId}/meta`, { metaMensalNotas: Number(meta) }), "Meta salva.");
+        if (somenteLeitura || ocultarMeta) return;
+
+        if (!lojaSelecionada) {
+            setAviso("Selecione uma loja no menu.");
+            return;
+        }
+
+        if (!/^\d+$/.test(meta)) {
+            setAviso("Informe a quantidade de notas.");
+            return;
+        }
+
+        void executar(
+            () =>
+                api.put(
+                    `lojas/${lojaSelecionada.lojaId}/meta`,
+                    {
+                        metaMensalNotas: Number(meta)
+                    }
+                ),
+            "Meta salva."
+        );
     }
 
-    const selecionarArquivo = (
+    const selecionarArquivo = async (
         tipo: TipoArquivo,
         arquivo: File | null
     ) => {
-        if (somenteLeitura) return;
+        if (somenteLeitura || somenteMeta) return;
 
-        if (arquivo && !arquivo.name.toLowerCase().endsWith(".json")) {
+        setAviso("");
+
+        if (
+            arquivo &&
+            !arquivo.name.toLowerCase().endsWith(".json")
+        ) {
+            setAviso("Selecione um arquivo JSON válido.");
+            return;
+        }
+
+        if (tipo === "erp" && arquivo) {
+            if (!lojaSelecionada) {
+                setAviso("Selecione uma loja no menu.");
+                return;
+            }
+
+            try {
+                const conteudo = await arquivo.text();
+                const erp: unknown = JSON.parse(conteudo);
+
+                if (
+                    !erp ||
+                    typeof erp !== "object" ||
+                    Array.isArray(erp)
+                ) {
+                    throw new Error(
+                        "O conteúdo do ERP precisa ser um objeto JSON."
+                    );
+                }
+
+                salvarErp(
+                    erp as Record<string, unknown>,
+                    lojaSelecionada.lojaId
+                );
+
+                setArquivos(atual => ({
+                    ...atual,
+                    [tipo]: arquivo
+                }));
+
+                setAviso(
+                    "ERP carregado e preservado para as correções."
+                );
+            } catch (erro) {
+                setArquivos(atual => ({
+                    ...atual,
+                    [tipo]: null
+                }));
+
+                setAviso(
+                    erro instanceof Error
+                        ? erro.message
+                        : "Não foi possível ler o JSON do ERP."
+                );
+            }
+
             return;
         }
 
@@ -203,34 +348,34 @@ function SecaoGestao({
         detalhe: string;
         endpoint: string;
     }[] = [
-            {
-                id: "estoque",
-                titulo: "Estoque inicial",
-                descricao:
-                    "Envie o arquivo JSON com o estoque inicial da sua loja.",
-                detalhe:
-                    "Base de estoque utilizada no início da conciliação.",
-                endpoint: "PUT /estoque-inicial"
-            },
-            {
-                id: "erp",
-                titulo: "Dados do ERP",
-                descricao:
-                    "Envie as movimentações de entrada e saída exportadas pelo ERP.",
-                detalhe:
-                    "Arquivo de movimentações da competência.",
-                endpoint: "PUT /erp"
-            },
-            {
-                id: "catalogo",
-                titulo: "Catálogo de produtos",
-                descricao:
-                    "Envie o catálogo com os produtos, EANs e custos cadastrados.",
-                detalhe:
-                    "Base de identificação e consulta dos produtos da loja.",
-                endpoint: "PUT /lojas/{lojaId}/catalogo"
-            }
-        ];
+        {
+            id: "estoque",
+            titulo: "Estoque inicial",
+            descricao:
+                "Envie o arquivo JSON com o estoque inicial da sua loja.",
+            detalhe:
+                "Base de estoque utilizada no início da conciliação.",
+            endpoint: "PUT /estoque-inicial"
+        },
+        {
+            id: "erp",
+            titulo: "Dados do ERP",
+            descricao:
+                "Envie as movimentações de entrada e saída exportadas pelo ERP.",
+            detalhe:
+                "Arquivo de movimentações da competência.",
+            endpoint: "PUT /erp"
+        },
+        {
+            id: "catalogo",
+            titulo: "Catálogo de produtos",
+            descricao:
+                "Envie o catálogo com os produtos, EANs e custos cadastrados.",
+            detalhe:
+                "Base de identificação e consulta dos produtos da loja.",
+            endpoint: "PUT /lojas/{lojaId}/catalogo"
+        }
+    ];
 
     return (
         <section className={styles.painelGerente}>
@@ -241,19 +386,23 @@ function SecaoGestao({
                     </span>
 
                     <h2>
-                        Gerenciamento de informações
+                        {somenteMeta
+                            ? "Gerenciamento da meta"
+                            : "Gerenciamento de informações"}
                     </h2>
 
                     <p>
-                        Atualize e acompanhe os dados operacionais
-                        utilizados pelo Surveillance nas análises
-                        da sua loja.
+                        {somenteMeta
+                            ? "Defina e acompanhe a meta mensal de notas da sua loja."
+                            : "Atualize e acompanhe os dados operacionais utilizados pelo Surveillance nas análises da sua loja."}
                     </p>
 
                     {somenteLeitura && (
                         <span className={styles.avisoSomenteLeitura}>
                             <FontAwesomeIcon icon={faBan} />
-                            Visualização somente leitura
+                            Perfil Administrador: as ações desta tela são
+                            restritas. Uploads são exclusivos do Auditor
+                            e a definição da meta é exclusiva do Gerente.
                         </span>
                     )}
                 </div>
@@ -263,157 +412,179 @@ function SecaoGestao({
                 </div>
             </div>
 
-            <div className={styles.tituloSecaoGestao}>
-                <h2>Dados operacionais</h2>
-                <p>
-                    Arquivos responsáveis por alimentar as informações
-                    da loja.
-                </p>
-            </div>
-
-            <div className={styles.gridGestao}>
-                {modulos.map(modulo => (
-                    <article
-                        key={modulo.id}
-                        className={`${styles.cardGestao} ${somenteLeitura
-                                ? styles.cardSomenteLeitura
-                                : ""
-                            }`}
-                    >
-                        <div className={styles.topoCardGestao}>
-                            <div className={styles.iconeGestao}>
-                                <FontAwesomeIcon icon={faFileArrowUp} />
-                            </div>
-
-                            <span className={styles.tagArquivo}>
-                                JSON
-                            </span>
-                        </div>
-
-                        <h3>{modulo.titulo}</h3>
-
-                        <p className={styles.descricaoGestao}>
-                            {modulo.descricao}
+            {!somenteMeta && (
+                <>
+                    <div className={styles.tituloSecaoGestao}>
+                        <h2>Dados operacionais</h2>
+                        <p>
+                            Arquivos responsáveis por alimentar as informações
+                            da loja.
                         </p>
+                    </div>
 
-                        <span className={styles.detalheGestao}>
-                            {modulo.detalhe}
-                        </span>
-
-                        <label
-                            className={`${styles.seletorJson} ${somenteLeitura
-                                    ? styles.seletorDesabilitado
-                                    : ""
+                    <div className={styles.gridGestao}>
+                        {modulos.map(modulo => (
+                            <article
+                                key={modulo.id}
+                                className={`${styles.cardGestao} ${
+                                    somenteLeitura
+                                        ? styles.cardSomenteLeitura
+                                        : ""
                                 }`}
-                        >
-                            <FontAwesomeIcon icon={faFile} />
+                            >
+                                <div className={styles.topoCardGestao}>
+                                    <div className={styles.iconeGestao}>
+                                        <FontAwesomeIcon icon={faFileArrowUp} />
+                                    </div>
 
-                            {somenteLeitura
-                                ? "Seleção indisponível"
-                                : "Selecionar arquivo JSON"}
+                                    <span className={styles.tagArquivo}>
+                                        JSON
+                                    </span>
+                                </div>
 
-                            <input
-                                type="file"
-                                accept=".json,application/json"
-                                hidden
-                                disabled={somenteLeitura}
-                                onChange={e => {
-                                    selecionarArquivo(
-                                        modulo.id,
-                                        e.target.files?.[0] ?? null
-                                    );
+                                <h3>{modulo.titulo}</h3>
 
-                                    e.target.value = "";
-                                }}
-                            />
-                        </label>
+                                <p className={styles.descricaoGestao}>
+                                    {modulo.descricao}
+                                </p>
 
-                        {arquivos[modulo.id] && (
-                            <div className={styles.arquivoGerente}>
-                                <FontAwesomeIcon icon={faFile} />
-
-                                <span title={arquivos[modulo.id]?.name}>
-                                    {arquivos[modulo.id]?.name}
+                                <span className={styles.detalheGestao}>
+                                    {modulo.detalhe}
                                 </span>
 
-                                <button
-                                    type="button"
-                                    disabled={somenteLeitura}
-                                    onClick={() =>
-                                        selecionarArquivo(
-                                            modulo.id,
-                                            null
-                                        )
-                                    }
-                                    aria-label="Remover arquivo"
+                                <label
+                                    className={`${styles.seletorJson} ${
+                                        somenteLeitura
+                                            ? styles.seletorDesabilitado
+                                            : ""
+                                    }`}
                                 >
-                                    <FontAwesomeIcon icon={faTrash} /></button>
-                                <button type="button" disabled={enviando} onClick={() => enviar(modulo.id)}>Enviar</button>
-                            </div>
+                                    <FontAwesomeIcon icon={faFile} />
+
+                                    {somenteLeitura
+                                        ? "Somente visualização"
+                                        : "Selecionar arquivo JSON"}
+
+                                    <input
+                                        type="file"
+                                        accept=".json,application/json"
+                                        hidden
+                                        disabled={somenteLeitura}
+                                        onChange={e => {
+                                            void selecionarArquivo(
+                                                modulo.id,
+                                                e.target.files?.[0] ?? null
+                                            );
+
+                                            e.target.value = "";
+                                        }}
+                                    />
+                                </label>
+
+                                {arquivos[modulo.id] && (
+                                    <div className={styles.arquivoGerente}>
+                                        <FontAwesomeIcon icon={faFile} />
+
+                                        <span title={arquivos[modulo.id]?.name}>
+                                            {arquivos[modulo.id]?.name}
+                                        </span>
+
+                                        {!somenteLeitura && (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    disabled={enviando}
+                                                    onClick={() =>
+                                                        void selecionarArquivo(
+                                                            modulo.id,
+                                                            null
+                                                        )
+                                                    }
+                                                    aria-label="Remover arquivo"
+                                                >
+                                                    <FontAwesomeIcon icon={faTrash} />
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={enviando}
+                                                    onClick={() => enviar(modulo.id)}
+                                                >
+                                                    Enviar
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </article>
+                        ))}
+                    </div>
+                </>
+            )}
+
+            {!ocultarMeta && (
+                <section
+                    className={`${styles.cardMeta} ${
+                        somenteLeitura
+                            ? styles.cardSomenteLeitura
+                            : ""
+                    }`}
+                >
+                    <div className={styles.iconeGestao}>
+                        <FontAwesomeIcon icon={faListCheck} />
+                    </div>
+
+                    <div className={styles.conteudoMeta}>
+                        <h3>Meta da loja</h3>
+
+                        <p>
+                            Defina ou acompanhe a meta utilizada
+                            no monitoramento dos resultados.
+                        </p>
+
+                        <label htmlFor="metaLoja">
+                            Notas por mês
+                        </label>
+
+                        <div className={styles.campoMeta}>
+                            <input
+                                id="metaLoja"
+                                type="number"
+                                min="0"
+                                step="1"
+                                placeholder="Ex.: 500"
+                                value={meta}
+                                disabled={somenteLeitura}
+                                onChange={e => setMeta(e.target.value)}
+                                className={styles.inputMeta}
+                            />
+                        </div>
+
+                        {!somenteLeitura && (
+                            <button
+                                type="button"
+                                className={styles.botaoSalvarMeta}
+                                disabled={enviando}
+                                onClick={salvarMeta}
+                            >
+                                {enviando ? "Salvando..." : "Salvar meta"}
+                            </button>
                         )}
 
-
-                    </article>
-                ))}
-            </div>
-
-            <section
-                className={`${styles.cardMeta} ${somenteLeitura
-                        ? styles.cardSomenteLeitura
-                        : ""
-                    }`}
-            >
-                <div className={styles.iconeGestao}>
-                    <FontAwesomeIcon icon={faListCheck} />
-                </div>
-
-                <div className={styles.conteudoMeta}>
-                    <h3>Meta da loja</h3>
-
-                    <p>
-                        Defina ou acompanhe a meta utilizada
-                        no monitoramento dos resultados.
-                    </p>
-
-                    <label htmlFor="metaLoja">
-                        Notas por mês
-                    </label>
-
-                    <div className={styles.campoMeta}>
-
-                        <input
-                            id="metaLoja"
-                            type="number"
-                            min="0"
-                            step="1"
-                            placeholder="Ex.: 500"
-                            value={meta}
-                            disabled={somenteLeitura}
-                            onChange={e => setMeta(e.target.value)}
-                            className={styles.inputMeta}
-                        />
+                        {aviso && <p role="status">{aviso}</p>}
                     </div>
-                    <button
-                        type="button"
-                        className={styles.botaoSalvarMeta}
-                        disabled={somenteLeitura || enviando}
-                        onClick={salvarMeta}
-                    >
-                        {enviando ? "Salvando..." : "Salvar meta"}
-                    </button>
-                    {aviso && <p role="status">{aviso}</p>}
-
-
-                </div>
-            </section>
+                </section>
+            )}
 
             <div className={styles.avisoIntegracao}>
                 <FontAwesomeIcon icon={faFileLines} />
 
                 <p>
                     {somenteLeitura
-                        ? "Você está visualizando os módulos de gestão. As alterações e os envios estão desabilitados para este perfil."
-                        : "Selecione o arquivo e clique em Enviar."}
+                        ? "Você está em modo de visualização. Uploads são exclusivos do Auditor e alterações na meta são exclusivas do Gerente."
+                        : somenteMeta
+                            ? "Você pode definir e atualizar a meta mensal da loja. Os uploads são exclusivos do Auditor."
+                            : "Selecione o arquivo e clique em Enviar."}
                 </p>
             </div>
         </section>
@@ -421,8 +592,7 @@ function SecaoGestao({
 }
 
 /* =========================================================
-   TELA ORIGINAL DE UPLOAD XML
-   Mantida para o perfil Auditor.
+   UPLOAD XML
 ========================================================= */
 
 function SecaoXml() {
@@ -432,6 +602,13 @@ function SecaoXml() {
     const [erro, setErro] = useState("");
     const [mensagem, setMensagem] = useState("");
 
+    const { lojaSelecionada } = useUser();
+
+    const {
+        salvarDocumentos,
+        limparDocumentos
+    } = useCorrecao();
+
     const {
         resultado,
         carregando,
@@ -440,15 +617,25 @@ function SecaoXml() {
         limparResultado
     } = useAnalise();
 
-    const validarArquivos = async (lista: FileList | File[]) => {
+    const validarArquivos = async (
+        lista: FileList | File[]
+    ) => {
         setErro("");
         setMensagem("");
         setArquivos([]);
         limparResultado();
+        limparDocumentos();
 
         if (!tipologiaSelecionada) {
             setErro(
                 "Selecione uma tipologia fiscal antes de escolher os arquivos."
+            );
+            return;
+        }
+
+        if (!lojaSelecionada) {
+            setErro(
+                "Selecione uma loja no menu antes de carregar os documentos."
             );
             return;
         }
@@ -464,57 +651,57 @@ function SecaoXml() {
         const invalidos: string[] = [];
 
         for (const file of selecionados) {
-
             const nome = file.name.toLowerCase();
 
-            if (nome.endsWith(".zip")) {
-                validos.push(file); // a API abre e valida o conteúdo
-                continue;
-            }
-
-            if (!file.name.toLowerCase().endsWith(".xml")) {
-                invalidos.push(`${file.name}: extensão inválida.`);
-                continue;
-            }
-
-            try {
-                const conteudo = await file.text();
-                const parser = new DOMParser();
-                const documento = parser.parseFromString(
-                    conteudo,
-                    "application/xml"
-                );
-
-                const possuiErro =
-                    documento.getElementsByTagName("parsererror").length > 0;
-
-                if (possuiErro || !documento.documentElement) {
-                    invalidos.push(`${file.name}: XML inválido.`);
-                    continue;
-                }
-
+            if (nome.endsWith(".zip") || nome.endsWith(".xml")) {
                 validos.push(file);
-            } catch {
+            } else {
                 invalidos.push(
-                    `${file.name}: não foi possível ler o arquivo.`
+                    `${file.name}: extensão inválida.`
                 );
             }
+        }
+
+        if (validos.length === 0) {
+            setErro(invalidos.join(" "));
+            return;
         }
 
         setArquivos(validos);
 
-        if (invalidos.length > 0) {
-            setErro(invalidos.join(" "));
+        const leitura =
+            await documentoCorrecaoService.lerArquivos(validos);
+
+        if (leitura.documentos.length > 0) {
+            salvarDocumentos(
+                leitura.documentos,
+                lojaSelecionada.lojaId
+            );
         }
 
-        if (validos.length > 0) {
+        const mensagensErro = [
+            ...invalidos,
+            ...leitura.erros
+        ];
+
+        if (mensagensErro.length > 0) {
+            setErro(mensagensErro.join(" "));
+        }
+
+        if (leitura.documentos.length > 0) {
             setMensagem(
-                `${validos.length} arquivo(s) XML válido(s) pronto(s) para análise.`
+                `${leitura.documentos.length} NF-e(s) extraída(s) e preservada(s) para as correções.`
+            );
+        } else {
+            setMensagem(
+                "Arquivos selecionados, mas nenhuma NF-e pôde ser preparada para correção."
             );
         }
     };
 
-    const selecionarArquivo = (e: ChangeEvent<HTMLInputElement>) => {
+    const selecionarArquivo = (
+        e: ChangeEvent<HTMLInputElement>
+    ) => {
         const files = e.target.files;
 
         if (files && files.length > 0) {
@@ -524,17 +711,23 @@ function SecaoXml() {
         e.target.value = "";
     };
 
-    const arrastarArquivo = (e: DragEvent<HTMLLabelElement>) => {
+    const arrastarArquivo = (
+        e: DragEvent<HTMLLabelElement>
+    ) => {
         e.preventDefault();
         setArrastando(true);
     };
 
-    const sairDaArea = (e: DragEvent<HTMLLabelElement>) => {
+    const sairDaArea = (
+        e: DragEvent<HTMLLabelElement>
+    ) => {
         e.preventDefault();
         setArrastando(false);
     };
 
-    const soltarArquivo = (e: DragEvent<HTMLLabelElement>) => {
+    const soltarArquivo = (
+        e: DragEvent<HTMLLabelElement>
+    ) => {
         e.preventDefault();
         setArrastando(false);
 
@@ -545,11 +738,38 @@ function SecaoXml() {
         }
     };
 
-    const removerArquivo = (index: number) => {
-        setArquivos(atual => atual.filter((_, i) => i !== index));
+    const removerArquivo = async (index: number) => {
+        const restantes = arquivos.filter(
+            (_, i) => i !== index
+        );
+
+        setArquivos(restantes);
         setErro("");
         setMensagem("");
         limparResultado();
+        limparDocumentos();
+
+        if (restantes.length === 0) return;
+
+        if (!lojaSelecionada) return;
+
+        const leitura =
+            await documentoCorrecaoService.lerArquivos(restantes);
+
+        if (leitura.documentos.length > 0) {
+            salvarDocumentos(
+                leitura.documentos,
+                lojaSelecionada.lojaId
+            );
+        }
+
+        if (leitura.erros.length > 0) {
+            setErro(leitura.erros.join(" "));
+        }
+
+        setMensagem(
+            `${leitura.documentos.length} NF-e(s) preservada(s).`
+        );
     };
 
     const formatarTamanho = (bytes: number) => {
@@ -562,7 +782,9 @@ function SecaoXml() {
 
     const enviarParaAnalise = async () => {
         if (arquivos.length === 0) {
-            setErro("Selecione pelo menos um arquivo XML válido.");
+            setErro(
+                "Selecione pelo menos um arquivo XML válido."
+            );
             return;
         }
 
@@ -572,6 +794,7 @@ function SecaoXml() {
         const dados = await analisar(arquivos);
 
         if (dados) {
+            setMensagem("Arquivos enviados e análise concluída.");
             setArquivos([]);
         }
     };
@@ -618,6 +841,7 @@ function SecaoXml() {
                                 setMensagem("");
                                 setErro("");
                                 limparResultado();
+                                limparDocumentos();
                             }}
                             className={
                                 tipologiaSelecionada === tipologia
@@ -642,8 +866,9 @@ function SecaoXml() {
             )}
 
             <label
-                className={`${styles.upload} ${arrastando ? styles.arrastando : ""
-                    }`}
+                className={`${styles.upload} ${
+                    arrastando ? styles.arrastando : ""
+                }`}
                 onDragOver={arrastarArquivo}
                 onDragLeave={sairDaArea}
                 onDrop={soltarArquivo}
@@ -656,13 +881,12 @@ function SecaoXml() {
                 </strong>
 
                 <p>
-                    Selecione um ou vários arquivos XML para validação
-                    local.
+                    Selecione um ou vários arquivos XML ou ZIP para validação local.
                 </p>
 
                 <input
                     type="file"
-                    accept=".xml,.zip,application/xml,text/xml"
+                    accept=".xml,.zip,application/xml,text/xml,application/zip"
                     multiple
                     hidden
                     onChange={selecionarArquivo}
@@ -700,7 +924,7 @@ function SecaoXml() {
 
                             <button
                                 type="button"
-                                onClick={() => removerArquivo(index)}
+                                onClick={() => void removerArquivo(index)}
                                 className={styles.botaoRemover}
                                 aria-label={`Remover ${arquivo.name}`}
                             >
@@ -788,8 +1012,9 @@ function SecaoXml() {
                         ].map(card => (
                             <div
                                 key={card.rotulo}
-                                className={`${styles.cardResumo} ${styles[`tom_${card.tom}`]
-                                    }`}
+                                className={`${styles.cardResumo} ${
+                                    styles[`tom_${card.tom}`]
+                                }`}
                             >
                                 <FontAwesomeIcon
                                     icon={card.icone}
@@ -813,15 +1038,14 @@ function SecaoXml() {
 
                             return (
                                 <article
-                                    className={`${styles.itemResultado
-                                        } ${styles[`borda_${tom}`]}`}
+                                    className={`${styles.itemResultado} ${
+                                        styles[`borda_${tom}`]
+                                    }`}
                                     key={`${item.arquivo}-${index}`}
                                 >
                                     <div className={styles.itemTopo}>
                                         <div className={styles.itemNome}>
-                                            <FontAwesomeIcon
-                                                icon={faFile}
-                                            />
+                                            <FontAwesomeIcon icon={faFile} />
 
                                             <strong>
                                                 {item.arquivo}
@@ -829,8 +1053,9 @@ function SecaoXml() {
                                         </div>
 
                                         <span
-                                            className={`${styles.badge} ${styles[`tom_${tom}`]
-                                                }`}
+                                            className={`${styles.badge} ${
+                                                styles[`tom_${tom}`]
+                                            }`}
                                         >
                                             {item.situacao}
                                         </span>
@@ -839,103 +1064,52 @@ function SecaoXml() {
                                     {(item.numeroNota ||
                                         item.lojaRazaoSocial ||
                                         item.totalDivergencias > 0) && (
-                                            <div
-                                                className={
-                                                    styles.itemDetalhes
-                                                }
-                                            >
-                                                {item.numeroNota && (
-                                                    <div
-                                                        className={
-                                                            styles.campo
-                                                        }
-                                                    >
-                                                        <span
-                                                            className={
-                                                                styles.campoRotulo
-                                                            }
-                                                        >
-                                                            Nota
-                                                        </span>
+                                        <div className={styles.itemDetalhes}>
+                                            {item.numeroNota && (
+                                                <div className={styles.campo}>
+                                                    <span className={styles.campoRotulo}>
+                                                        Nota
+                                                    </span>
 
-                                                        <span
-                                                            className={
-                                                                styles.campoValor
-                                                            }
-                                                        >
-                                                            {item.numeroNota}
-                                                        </span>
-                                                    </div>
-                                                )}
+                                                    <span className={styles.campoValor}>
+                                                        {item.numeroNota}
+                                                    </span>
+                                                </div>
+                                            )}
 
-                                                {item.lojaRazaoSocial && (
-                                                    <div
-                                                        className={
-                                                            styles.campo
-                                                        }
-                                                    >
-                                                        <span
-                                                            className={
-                                                                styles.campoRotulo
-                                                            }
-                                                        >
-                                                            Loja
-                                                        </span>
+                                            {item.lojaRazaoSocial && (
+                                                <div className={styles.campo}>
+                                                    <span className={styles.campoRotulo}>
+                                                        Loja
+                                                    </span>
 
-                                                        <span
-                                                            className={
-                                                                styles.campoValor
-                                                            }
-                                                        >
-                                                            {
-                                                                item.lojaRazaoSocial
-                                                            }
-                                                        </span>
-                                                    </div>
-                                                )}
+                                                    <span className={styles.campoValor}>
+                                                        {item.lojaRazaoSocial}
+                                                    </span>
+                                                </div>
+                                            )}
 
-                                                {item.totalDivergencias >
-                                                    0 && (
-                                                        <div
-                                                            className={
-                                                                styles.campo
-                                                            }
-                                                        >
-                                                            <span
-                                                                className={
-                                                                    styles.campoRotulo
-                                                                }
-                                                            >
-                                                                Divergências
-                                                            </span>
+                                            {item.totalDivergencias > 0 && (
+                                                <div className={styles.campo}>
+                                                    <span className={styles.campoRotulo}>
+                                                        Divergências
+                                                    </span>
 
-                                                            <span
-                                                                className={
-                                                                    styles.campoValor
-                                                                }
-                                                            >
-                                                                {
-                                                                    item.totalDivergencias
-                                                                }
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                            </div>
-                                        )}
+                                                    <span className={styles.campoValor}>
+                                                        {item.totalDivergencias}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
 
                                     {item.chaveAcesso && (
                                         <div className={styles.campo}>
-                                            <span
-                                                className={
-                                                    styles.campoRotulo
-                                                }
-                                            >
+                                            <span className={styles.campoRotulo}>
                                                 Chave de acesso
                                             </span>
 
-                                            <code
-                                                className={styles.chave}
-                                            >
+                                            <code className={styles.chave}>
                                                 {item.chaveAcesso}
                                             </code>
                                         </div>
@@ -949,11 +1123,7 @@ function SecaoXml() {
                                     )}
 
                                     {item.resumo && (
-                                        <p
-                                            className={
-                                                styles.resumoItem
-                                            }
-                                        >
+                                        <p className={styles.resumoItem}>
                                             {item.resumo}
                                         </p>
                                     )}

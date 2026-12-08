@@ -5,6 +5,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
 import { UserProvider } from "@/contexts/UserContext";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { CorrecaoProvider } from "@/contexts/CorrecaoContext";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -29,7 +30,9 @@ export default function RootLayout({
             <body>
                 <AuthProvider>
                     <UserProvider>
-                        {children}
+                        <CorrecaoProvider>
+                            {children}
+                        </CorrecaoProvider>
                     </UserProvider>
                 </AuthProvider>
             </body>

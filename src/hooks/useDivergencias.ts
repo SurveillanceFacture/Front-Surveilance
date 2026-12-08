@@ -1,7 +1,13 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 
 import { useUser } from "@/contexts/UserContext";
 import { divergenciasService } from "@/services/divergenciasService";
@@ -224,8 +230,14 @@ export function useDivergencias() {
 
     // Paginação e seleção.
     const [pagina, setPagina] = useState(1);
+    const [totalRegistros, setTotalRegistros] = useState(0);
+    const [totalPaginasApi, setTotalPaginasApi] = useState(1);
+
     const [selecionadoId, setSelecionadoId] =
         useState<number | null>(null);
+
+    // Identifica a requisição mais recente para evitar respostas antigas.
+    const requisicaoAtual = useRef(0);
 
     // Cópia da chave.
     const [copiado, setCopiado] = useState(false);
@@ -242,36 +254,78 @@ export function useDivergencias() {
         gravidade !== "Todas" ||
         status !== "Todos";
 
-    // Busca a listagem na API.
+    // Busca a listagem paginada e filtrada na API.
     const carregarDivergencias = useCallback(async () => {
+        if (carregandoLojas) return;
+
+        const idRequisicao = ++requisicaoAtual.current;
+
         try {
+            setCarregando(true);
             setErro("");
 
-            const resposta = await divergenciasService.listar(1, 20);
+            const resposta = await divergenciasService.listar({
+                pagina,
+                tamanho: POR_PAGINA,
+                busca: busca.trim() || undefined,
+                gravidade:
+                    gravidade === "Todas" ? undefined : gravidade,
+                status:
+                    status === "Todos" ? undefined : status,
+                lojaId: lojaSelecionada?.lojaId || undefined,
+            });
 
-            setDados(resposta.itens);
+            // Ignora respostas de requisições anteriores.
+            if (idRequisicao !== requisicaoAtual.current) return;
+
+            const paginas = Math.max(1, resposta.totalPaginas || 1);
+
+            // Se a página atual deixou de existir, volta para a última válida.
+            if (pagina > paginas) {
+                setPagina(paginas);
+                return;
+            }
+
+            setDados(resposta.itens ?? []);
+            setTotalRegistros(resposta.total ?? 0);
+            setTotalPaginasApi(paginas);
         } catch (error) {
+            if (idRequisicao !== requisicaoAtual.current) return;
+
             console.error("Erro ao carregar divergências:", error);
+
             setErro("Não foi possível carregar as divergências.");
+            setDados([]);
+            setTotalRegistros(0);
+            setTotalPaginasApi(1);
         } finally {
-            setCarregando(false);
+            if (idRequisicao === requisicaoAtual.current) {
+                setCarregando(false);
+            }
         }
-    }, []);
+    }, [
+        carregandoLojas,
+        pagina,
+        busca,
+        gravidade,
+        status,
+        lojaSelecionada?.lojaId,
+    ]);
 
     useEffect(() => {
         carregarDivergencias();
+
+        return () => {
+            requisicaoAtual.current++;
+        };
     }, [carregarDivergencias]);
 
-    // Filtra os registros pela loja selecionada.
+    // A API já filtra pela loja selecionada.
     const dadosDaLoja = useMemo(() => {
-        if (!lojaSelecionada) return dados;
+        return dados;
+    }, [dados]);
 
-        return dados.filter(
-            (item) => item.lojaId === lojaSelecionada.lojaId
-        );
-    }, [dados, lojaSelecionada]);
-
-    // Mantém uma divergência selecionada.
+    // Mantém uma divergência selecionada na página atual.
     useEffect(() => {
         const primeiroId =
             dadosDaLoja[0]?.divergenciaId ?? null;
@@ -288,9 +342,7 @@ export function useDivergencias() {
 
             return primeiroId;
         });
-
-        setPagina(1);
-    }, [lojaSelecionada?.lojaId, dadosDaLoja]);
+    }, [dadosDaLoja]);
 
     // Busca os detalhes da divergência selecionada.
     useEffect(() => {
@@ -338,79 +390,21 @@ export function useDivergencias() {
         };
     }, [selecionadoId, versaoDetalhe]);
 
-    // Aplica busca, gravidade e status.
-    // Depois ordena da maior para a menor gravidade.
+    // Ordena os registros recebidos da API por gravidade.
     const filtrados = useMemo(() => {
-        const termo = busca
-            .trim()
-            .toLowerCase()
-            .replace(/[.\-/]/g, "");
-
-        const resultado = dadosDaLoja.filter((item) => {
-            const texto = [
-                item.codigo,
-                item.campo,
-                item.ean ?? "",
-                item.chaveAcesso,
-                item.numeroNota,
-                item.nomeEmitente ?? "",
-                item.cnpjEmitente ?? "",
-                item.numeroItem ?? "",
-            ]
-                .join(" ")
-                .toLowerCase()
-                .replace(/[.\-/]/g, "");
-
-            const okBusca =
-                termo === "" || texto.includes(termo);
-
-            const okGravidade =
-                gravidade === "Todas" ||
-                item.gravidade === gravidade;
-
-            const okStatus =
-                status === "Todos" ||
-                item.status === status;
-
-            return okBusca && okGravidade && okStatus;
-        });
-
-        return resultado.sort(
+        return [...dadosDaLoja].sort(
             (a, b) =>
                 (ORDEM_GRAVIDADE[a.gravidade] ?? 99) -
                 (ORDEM_GRAVIDADE[b.gravidade] ?? 99)
         );
-    }, [dadosDaLoja, busca, gravidade, status]);
+    }, [dadosDaLoja]);
 
-    // Calcula a paginação.
-    const totalPaginas = Math.max(
-        1,
-        Math.ceil(filtrados.length / POR_PAGINA)
-    );
-
+    // A paginação é controlada pelo backend.
+    const totalPaginas = totalPaginasApi;
     const paginaAtual = Math.min(pagina, totalPaginas);
+    const visiveis = filtrados;
 
-    const visiveis = useMemo(() => {
-        const inicio = (paginaAtual - 1) * POR_PAGINA;
-
-        return filtrados.slice(inicio, inicio + POR_PAGINA);
-    }, [filtrados, paginaAtual]);
-
-    // Mantém a seleção dentro dos resultados filtrados.
-    useEffect(() => {
-        if (
-            selecionadoId !== null &&
-            !filtrados.some(
-                (item) => item.divergenciaId === selecionadoId
-            )
-        ) {
-            setSelecionadoId(
-                visiveis[0]?.divergenciaId ?? null
-            );
-        }
-    }, [filtrados, visiveis, selecionadoId]);
-
-    // Registro selecionado na listagem da loja.
+    // Registro selecionado na página atual.
     const selecionado = useMemo(
         () =>
             dadosDaLoja.find(
@@ -420,36 +414,37 @@ export function useDivergencias() {
     );
 
     // Indicadores do topo.
+    // O total é global; os demais indicadores são da página atual.
     const resumo = useMemo(
         () => [
             {
                 rotulo: "Total",
-                valor: dadosDaLoja.length,
+                valor: totalRegistros,
                 classe: "total",
             },
             {
-                rotulo: "Críticas",
+                rotulo: "Críticas na página",
                 valor: dadosDaLoja.filter(
                     (d) => d.gravidade === "Critica"
                 ).length,
                 classe: "critica",
             },
             {
-                rotulo: "Altas",
+                rotulo: "Altas na página",
                 valor: dadosDaLoja.filter(
                     (d) => d.gravidade === "Alta"
                 ).length,
                 classe: "alta",
             },
             {
-                rotulo: "Abertas",
+                rotulo: "Abertas na página",
                 valor: dadosDaLoja.filter(
                     (d) => d.status === "Aberta"
                 ).length,
                 classe: "revisao",
             },
         ],
-        [dadosDaLoja]
+        [totalRegistros, dadosDaLoja]
     );
 
     // Altera os filtros e retorna para a primeira página.
@@ -583,47 +578,63 @@ export function useDivergencias() {
     return {
         lojaSelecionada,
         carregandoLojas,
+
         dados,
         dadosDaLoja,
         detalhe,
         selecionado,
+
         carregando,
         carregandoDetalhe,
         processandoAcao,
+
         erro,
         erroDetalhe,
         erroAcao,
+
         busca,
         gravidade,
         status,
         filtrosAbertos,
         filtrosAtivos,
+
         opcoesGravidade,
         opcoesStatus,
+
         pagina,
         paginaAtual,
         totalPaginas,
+        totalRegistros,
+
         visiveis,
         filtrados,
+
         selecionadoId,
         resumo,
+
         modalAcao,
         observacao,
         copiado,
+
         setPagina,
         setSelecionadoId,
         setFiltrosAbertos,
         setObservacao,
+
         carregarDivergencias,
+
         alterarBusca,
         alterarGravidade,
         alterarStatus,
         limparFiltros,
+
         iniciarAnalise,
         abrirModalAcao,
         fecharModalAcao,
         executarAcao,
         copiarChave,
-        recarregarDetalhe: () => setVersaoDetalhe((atual) => atual + 1),
+
+        recarregarDetalhe: () =>
+            setVersaoDetalhe((atual) => atual + 1),
     };
 }

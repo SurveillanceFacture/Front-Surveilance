@@ -15,6 +15,23 @@ import type {
     ConfirmacaoCorrecaoResponse,
 } from "@/interfaces/IDiagnostico";
 
+function obterMensagemErro(error: unknown, fallback: string): string {
+    const erro = error as {
+        response?: {
+            data?: {
+                message?: string;
+                detail?: string;
+            };
+        };
+    };
+
+    return (
+        erro.response?.data?.message ||
+        erro.response?.data?.detail ||
+        fallback
+    );
+}
+
 export function useDiagnostico() {
     const { lojaSelecionada } = useUser();
 
@@ -33,69 +50,85 @@ export function useDiagnostico() {
     const [carregando, setCarregando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
 
-    // Impede que uma requisição antiga sobrescreva a mais recente.
     const requisicaoAtual = useRef(0);
+    const operacoesAtivas = useRef(0);
 
-    // Busca um diagnóstico específico pelo ID da comparação.
-    const buscarDiagnostico = useCallback(async (comparacaoId: number) => {
-        const requisicao = ++requisicaoAtual.current;
-
-        try {
-            setCarregando(true);
-            setErro(null);
-
-            const dados = await diagnosticoService.buscar(comparacaoId);
-
-            if (requisicao !== requisicaoAtual.current) {
-                return dados;
-            }
-
-            setDiagnostico(dados);
-            setDiagnosticos([dados]);
-
-            return dados;
-        } catch (error: any) {
-            if (requisicao !== requisicaoAtual.current) {
-                throw error;
-            }
-
-            const mensagem =
-                error.response?.data?.message ||
-                error.response?.data?.detail ||
-                "Não foi possível carregar o diagnóstico.";
-
-            setErro(mensagem);
-            throw error;
-        } finally {
-            if (requisicao === requisicaoAtual.current) {
-                setCarregando(false);
-            }
-        }
+    const iniciarCarregamento = useCallback(() => {
+        operacoesAtivas.current += 1;
+        setCarregando(true);
     }, []);
 
-    // Busca todos os diagnósticos relacionados à loja selecionada.
+    const finalizarCarregamento = useCallback(() => {
+        operacoesAtivas.current = Math.max(0, operacoesAtivas.current - 1);
+        setCarregando(operacoesAtivas.current > 0);
+    }, []);
+
+    const buscarDiagnostico = useCallback(
+        async (comparacaoId: number) => {
+            const requisicao = ++requisicaoAtual.current;
+
+            try {
+                iniciarCarregamento();
+                setErro(null);
+
+                const dados = await diagnosticoService.buscar(comparacaoId);
+
+                if (requisicao !== requisicaoAtual.current) return dados;
+
+                setDiagnostico(dados);
+                setDiagnosticos([dados]);
+
+                return dados;
+            } catch (error: unknown) {
+                if (requisicao !== requisicaoAtual.current) throw error;
+
+                setErro(
+                    obterMensagemErro(
+                        error,
+                        "Não foi possível carregar o diagnóstico."
+                    )
+                );
+
+                throw error;
+            } finally {
+                finalizarCarregamento();
+            }
+        },
+        [iniciarCarregamento, finalizarCarregamento]
+    );
+
     const carregarDiagnosticosDaLoja = useCallback(async () => {
         const requisicao = ++requisicaoAtual.current;
 
         try {
-            setCarregando(true);
+            iniciarCarregamento();
             setErro(null);
-
             setDiagnostico(null);
             setDiagnosticos([]);
 
-            // Primeira página de divergências.
-            const primeiraPagina = await divergenciasService.listar(1, 20);
+            // Primeira página de divergências
+            const primeiraPagina = await divergenciasService.listar({
+                pagina: 1,
+                tamanho: 20,
+            });
 
-            // Busca as páginas restantes, caso existam.
+            // Demais páginas
             const paginasRestantes = Array.from(
-                { length: Math.max(0, primeiraPagina.totalPaginas - 1) },
+                {
+                    length: Math.max(
+                        0,
+                        primeiraPagina.totalPaginas - 1
+                    ),
+                },
                 (_, index) => index + 2
             );
 
             const demaisPaginas = await Promise.all(
                 paginasRestantes.map((pagina) =>
-                    divergenciasService.listar(pagina, 20)
+                    divergenciasService.listar({
+                        pagina,
+                        tamanho: 20,
+                    })
                 )
             );
 
@@ -104,14 +137,14 @@ export function useDiagnostico() {
                 ...demaisPaginas.flatMap((pagina) => pagina.itens),
             ];
 
-            // Verifica se a loja selecionada possui divergências.
+            // Filtra as divergências da loja selecionada
             const divergenciasDaLoja = lojaSelecionada
                 ? divergencias.filter(
                     (item) => item.lojaId === lojaSelecionada.lojaId
                 )
                 : divergencias;
 
-            // Evita consultar várias vezes a mesma comparação.
+            // Obtém os IDs únicos das comparações
             const comparacaoIds = Array.from(
                 new Set(
                     divergenciasDaLoja
@@ -131,14 +164,14 @@ export function useDiagnostico() {
                 return [];
             }
 
-            // Busca o diagnóstico de cada comparação encontrada.
+            // Busca os diagnósticos de cada comparação
             const resultados = await Promise.allSettled(
-                comparacaoIds.map((id) => diagnosticoService.buscar(id))
+                comparacaoIds.map((id) =>
+                    diagnosticoService.buscar(id)
+                )
             );
 
-            if (requisicao !== requisicaoAtual.current) {
-                return [];
-            }
+            if (requisicao !== requisicaoAtual.current) return [];
 
             const encontrados = resultados.flatMap((resultado) =>
                 resultado.status === "fulfilled"
@@ -162,111 +195,143 @@ export function useDiagnostico() {
             }
 
             return encontrados;
-        } catch (error: any) {
-            if (requisicao !== requisicaoAtual.current) {
-                return [];
-            }
+        } catch (error: unknown) {
+            if (requisicao !== requisicaoAtual.current) return [];
 
-            const mensagem =
-                error.response?.data?.message ||
-                error.response?.data?.detail ||
-                "Não foi possível carregar os diagnósticos.";
+            setErro(
+                obterMensagemErro(
+                    error,
+                    "Não foi possível carregar os diagnósticos."
+                )
+            );
 
-            setErro(mensagem);
             setDiagnosticos([]);
             setDiagnostico(null);
 
             throw error;
         } finally {
-            if (requisicao === requisicaoAtual.current) {
-                setCarregando(false);
-            }
+            finalizarCarregamento();
         }
-    }, [lojaSelecionada?.lojaId]);
+    }, [
+        lojaSelecionada?.lojaId,
+        iniciarCarregamento,
+        finalizarCarregamento,
+    ]);
 
     const proporCorrecoes = useCallback(
         async (dados: PropostaCorrecaoRequest) => {
             try {
-                setCarregando(true);
+                iniciarCarregamento();
                 setErro(null);
+                setProposta(null);
 
                 const resposta = await diagnosticoService.propor(dados);
 
                 setProposta(resposta);
 
                 return resposta;
-            } catch (error: any) {
-                const mensagem =
-                    error.response?.data?.message ||
-                    error.response?.data?.detail ||
-                    "Não foi possível gerar as propostas de correção.";
+            } catch (error: unknown) {
+                setErro(
+                    obterMensagemErro(
+                        error,
+                        "Não foi possível gerar a proposta de correção."
+                    )
+                );
 
-                setErro(mensagem);
                 throw error;
             } finally {
-                setCarregando(false);
+                finalizarCarregamento();
             }
         },
-        []
+        [iniciarCarregamento, finalizarCarregamento]
     );
 
     const aplicarCorrecoes = useCallback(
         async (dados: AplicarCorrecoesRequest) => {
             try {
-                setCarregando(true);
+                iniciarCarregamento();
                 setErro(null);
+                setAplicacao(null);
 
                 const resposta = await diagnosticoService.aplicar(dados);
 
                 setAplicacao(resposta);
 
                 return resposta;
-            } catch (error: any) {
-                const mensagem =
-                    error.response?.data?.message ||
-                    error.response?.data?.detail ||
-                    "Não foi possível aplicar as correções.";
+            } catch (error: unknown) {
+                setErro(
+                    obterMensagemErro(
+                        error,
+                        "Não foi possível aplicar as correções."
+                    )
+                );
 
-                setErro(mensagem);
                 throw error;
             } finally {
-                setCarregando(false);
+                finalizarCarregamento();
             }
         },
-        []
+        [iniciarCarregamento, finalizarCarregamento]
     );
 
     const confirmarCorrecoes = useCallback(
         async (dados: ConfirmarCorrecoesRequest) => {
+            const requisicao = ++requisicaoAtual.current;
+
             try {
-                setCarregando(true);
+                iniciarCarregamento();
                 setErro(null);
 
                 const resposta = await diagnosticoService.confirmar(dados);
 
+                if (requisicao !== requisicaoAtual.current) return resposta;
+
                 setConfirmacao(resposta);
 
-                // Atualiza o diagnóstico após a confirmação.
-                await buscarDiagnostico(dados.comparacaoId);
+                // Atualiza o diagnóstico após a confirmação
+                const atualizado = await diagnosticoService.buscar(
+                    dados.comparacaoId
+                );
+
+                if (requisicao === requisicaoAtual.current) {
+                    setDiagnostico(atualizado);
+                    setDiagnosticos((anteriores) => {
+                        const existe = anteriores.some(
+                            (item) =>
+                                item.comparacaoId === dados.comparacaoId
+                        );
+
+                        return existe
+                            ? anteriores.map((item) =>
+                                item.comparacaoId === dados.comparacaoId
+                                    ? atualizado
+                                    : item
+                            )
+                            : [...anteriores, atualizado];
+                    });
+                }
 
                 return resposta;
-            } catch (error: any) {
-                const mensagem =
-                    error.response?.data?.message ||
-                    error.response?.data?.detail ||
-                    "Não foi possível confirmar as correções.";
+            } catch (error: unknown) {
+                if (requisicao !== requisicaoAtual.current) throw error;
 
-                setErro(mensagem);
+                setErro(
+                    obterMensagemErro(
+                        error,
+                        "Não foi possível confirmar as correções."
+                    )
+                );
+
                 throw error;
             } finally {
-                setCarregando(false);
+                finalizarCarregamento();
             }
         },
-        [buscarDiagnostico]
+        [iniciarCarregamento, finalizarCarregamento]
     );
 
     const limparDiagnostico = useCallback(() => {
-        requisicaoAtual.current++;
+        requisicaoAtual.current += 1;
 
         setDiagnostico(null);
         setDiagnosticos([]);
@@ -274,27 +339,21 @@ export function useDiagnostico() {
         setAplicacao(null);
         setConfirmacao(null);
         setErro(null);
-        setCarregando(false);
     }, []);
 
     return {
         diagnostico,
         diagnosticos,
-
         proposta,
         aplicacao,
         confirmacao,
-
         carregando,
         erro,
-
         buscarDiagnostico,
         carregarDiagnosticosDaLoja,
-
         proporCorrecoes,
         aplicarCorrecoes,
         confirmarCorrecoes,
-
         limparDiagnostico,
     };
 }

@@ -13,6 +13,7 @@ import {
 
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import { useUser } from "@/contexts/UserContext";
 import { useDiagnostico } from "@/hooks/useDiagnostico";
 
 import type { Diagnostico as DiagnosticoType } from "@/interfaces/IDiagnostico";
@@ -115,8 +116,8 @@ function obterBadge(gravidade: string) {
 }
 
 function DetalhesDiagnostico({
-                                 diagnostico,
-                             }: {
+    diagnostico,
+}: {
     diagnostico: DiagnosticoType;
 }) {
     return (
@@ -287,10 +288,14 @@ function DetalhesDiagnostico({
 
                                 {item.correcao.motivoSemCorrecao && (
                                     <p className="mb-2">
-                                        <strong style={{
-                                            color: "#0C3B2E",
-                                            fontSize: "16px",
-                                        }}>Motivo:</strong>{" "}
+                                        <strong
+                                            style={{
+                                                color: "#0C3B2E",
+                                                fontSize: "16px",
+                                            }}
+                                        >
+                                            Motivo:
+                                        </strong>{" "}
                                         {item.correcao.motivoSemCorrecao}
                                     </p>
                                 )}
@@ -363,6 +368,11 @@ function DetalhesDiagnostico({
 }
 
 export default function Diagnostico() {
+    const { user } = useUser();
+
+    const perfil = (user?.role ?? "").trim().toLowerCase();
+    const isAdministrador = perfil === "administrador";
+
     const searchParams = useSearchParams();
 
     const parametroComparacao = searchParams.get("comparacaoId");
@@ -431,6 +441,35 @@ export default function Diagnostico() {
                         <IdentificacaoLoja />
                     </div>
                 </div>
+
+                {/* Aviso de modo de visualização */}
+                {isAdministrador && (
+                    <div
+                        className="d-flex align-items-center gap-3 p-3 rounded-3 mb-4"
+                        style={{
+                            backgroundColor: "#F1EFE3",
+                            border: "1px solid #D8CBAE",
+                            borderLeft: "4px solid #0C3B2E",
+                            color: "#0C3B2E",
+                        }}
+                        role="status"
+                    >
+                        <i
+                            className="bi bi-eye-fill fs-4"
+                            style={{ color: "#0C3B2E" }}
+                        />
+
+                        <div>
+                            <strong>Modo de visualização</strong>
+
+                            <div style={{ color: "#4A4A4A" }}>
+                                Seu perfil de Administrador possui acesso
+                                somente à visualização dos diagnósticos e das
+                                informações das análises desta loja.
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {carregando ? (
                     <div className="dg-painel">

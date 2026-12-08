@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { enviarAnalise } from "@/services/analiseService";
-import { IAnaliseResponse } from "@/types/analise";
+import { IAnaliseResponse } from "@/interfaces/IAnalise";
 
 export function useAnalise() {
     const [resultado, setResultado] = useState<IAnaliseResponse | null>(null);

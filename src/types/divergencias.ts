@@ -1,4 +1,4 @@
-// Valores textuais compatíveis com os enums do backend.
+
 export type GravidadeDivergencia =
     | "Baixa"
     | "Media"
@@ -11,7 +11,6 @@ export type StatusDivergencia =
     | "Resolvida"
     | "Justificada";
 
-// Histórico de alterações da divergência.
 export type HistoricoDivergenciaDto = {
     statusAnterior: StatusDivergencia;
     statusNovo: StatusDivergencia;
@@ -20,52 +19,80 @@ export type HistoricoDivergenciaDto = {
     dataAlteracao: string;
 };
 
-// Contrato retornado pela API.
-export type DivergenciaApiDto = {
+/**
+ * Contrato retornado pelo GET /api/divergencias.
+ * Representa somente os campos disponíveis na listagem.
+ */
+export type DivergenciaListaApiDto = {
     divergenciaId: number;
     codigo: string;
     comparacaoId: number;
     lojaId: string;
-    lojaRazaoSocial: string;
 
     gravidade: GravidadeDivergencia;
     status: StatusDivergencia;
 
-    tipo: string;
-    impactoFinanceiro: number | null;
-    impactoUnidades: number | null;
-    porQueImporta: string | null;
-
-    campo: string;
-    numeroItem: number | null;
-    codigoProduto: string | null;
+    campo: string | null;
+    numeroItem: number;
     ean: string | null;
 
-    valorXml: string | null;
-    valorErp: string | null;
-
-    diferenca: number | null;
-
     numeroNota: number;
-    serie: number;
-    valorTotalNota: number;
-
     cnpjEmitente: string | null;
     nomeEmitente: string | null;
     chaveAcesso: string;
     cfop: string | null;
 
     dataDeteccao: string;
-    dataResolucao: string | null;
-    observacao: string | null;
+    tipo: string | null;
+
+    impactoFinanceiro: number | null;
+    impactoUnidades: number | null;
+    porQueImporta: string | null;
+};
+
+/**
+ * Contrato retornado pelo GET /api/divergencias/{id}.
+ * Possui os campos da listagem e informações adicionais.
+ */
+export type DivergenciaApiDto = DivergenciaListaApiDto & {
+    lojaRazaoSocial: string;
+
+    serie: number;
+    valorTotalNota: number;
+
+    codigoProduto: string | null;
+
+    valorXml: string | null;
+    valorErp: string | null;
+    diferenca: number | null;
 
     transcricao: string | null;
     transcricaoGeradaPorIa: boolean;
 
+    observacao: string | null;
+    dataResolucao: string | null;
+
     historico: HistoricoDivergenciaDto[];
 };
 
-// Modelo utilizado pela interface após adaptar o retorno da API.
+/**
+ * Filtros aceitos pelo GET /api/divergencias.
+ */
+export type FiltroDivergenciaDto = {
+    pagina?: number;
+    tamanho?: number;
+    busca?: string;
+    gravidade?: GravidadeDivergencia;
+    status?: StatusDivergencia;
+    lojaId?: string;
+    dataInicio?: string;
+    dataFim?: string;
+};
+
+/**
+ * Modelo de apresentação utilizado pela interface.
+ * Não representa diretamente o DTO retornado pela API.
+ */
 export type Divergencia = {
     divergenciaId: number;
     codigo: string;
@@ -75,10 +102,10 @@ export type Divergencia = {
     gravidade: GravidadeDivergencia;
     status: StatusDivergencia;
 
-    campoComparado: string;
-    tipoDivergencia: string;
+    campoComparado: string | null;
+    tipoDivergencia: string | null;
 
-    numeroItem: number | null;
+    numeroItem: number;
     codigoProduto: string | null;
     ean: string | null;
 
@@ -103,12 +130,11 @@ export type Divergencia = {
     transcricaoGeradaPorIa: boolean;
 
     historico: HistoricoDivergenciaDto[];
-    // Campos opcionais de apresentação, caso sejam fornecidos futuramente.
+
     descricao?: string;
     acaoRecomendada?: string;
 };
 
-// Mantidos para compatibilidade com outros componentes do projeto.
 export type ItemNotaFiscalDto = {
     numeroItem: number;
     codigoProduto: string;
@@ -133,38 +159,6 @@ export type ItemMovimentacaoErpDto = {
     valorTotal: number;
 };
 
-
-export type DivergenciaListaApiDto = {
-    divergenciaId: number;
-    codigo: string;
-    comparacaoId: number;
-    lojaId: string;
-    gravidade: GravidadeDivergencia;
-    status: StatusDivergencia;
-    campo: string;
-    numeroItem: number | null;
-    codigoProduto: string | null;
-    ean: string | null;
-    numeroNota: number;
-    cnpjEmitente: string;
-    nomeEmitente: string;
-    chaveAcesso: string;
-    cfop: string;
-    dataDeteccao: string;
-
-    valorXml: string | null;
-    valorErp: string | null;
-    diferenca: number | null;
-
-    tipo: string;
-    impactoFinanceiro: number | null;
-    impactoUnidades: number | null;
-    porQueImporta: string | null;
-
-
-};
-
-// Resposta paginada da API.
 export type RespostaPaginada<T> = {
     itens: T[];
     pagina: number;

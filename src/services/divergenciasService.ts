@@ -1,87 +1,95 @@
 
 import { api } from "@/services/api";
+
 import type {
     DivergenciaApiDto,
     DivergenciaListaApiDto,
+    FiltroDivergenciaDto,
     RespostaPaginada,
 } from "@/types/divergencias";
-
 
 type AcaoDivergenciaDto = {
     observacao: string;
 };
 
 export const divergenciasService = {
-    // Lista as divergências com paginação.
+    /**
+     * GET /api/divergencias
+     * Lista divergências com paginação e filtros.
+     */
     listar: async (
-        pagina = 1,
-        tamanho = 20
+        filtros: FiltroDivergenciaDto = {}
     ): Promise<RespostaPaginada<DivergenciaListaApiDto>> => {
-        try {
-            const response = await api.get("/divergencias", {
-                params: {
-                    pagina,
-                    tamanho,
-                },
-            });
+        const response = await api.get("divergencias", {
+            params: filtros,
+        });
 
-            return response.data;
-        } catch (error) {
-            throw error;
-        }
+        return response.data;
     },
 
-    // Busca os detalhes de uma divergência específica.
+    /**
+     * GET /api/divergencias/{id}
+     * Busca os detalhes de uma divergência.
+     */
     obterPorId: async (
         id: number
     ): Promise<DivergenciaApiDto> => {
-        try {
-            const response = await api.get(`/divergencias/${id}`);
+        const response = await api.get(`divergencias/${id}`);
 
-            return response.data;
-        } catch (error: any) {
-            throw error
-        }
+        return response.data;
     },
 
-    // Altera o status de Aberta para EmAnalise.
-    iniciarRevisao: async (id: number): Promise<void> => {
-        try {
-            await api.post(`/divergencias/${id}/revisao`);
-        } catch (error) {
-            throw error
-        }
+    /**
+     * POST /api/divergencias/{id}/revisao
+     * Altera o status de Aberta para EmAnalise.
+     */
+    iniciarRevisao: async (
+        id: number
+    ): Promise<DivergenciaApiDto> => {
+        const response = await api.post(
+            `divergencias/${id}/revisao`
+        );
+
+        return response.data;
     },
 
-    // Marca a divergência como resolvida.
+    /**
+     * POST /api/divergencias/{id}/resolver
+     * Encerra a divergência como Resolvida.
+     */
     resolver: async (
         id: number,
         observacao: string
-    ): Promise<void> => {
-        try {
-            const body: AcaoDivergenciaDto = {
-                observacao,
-            };
+    ): Promise<DivergenciaApiDto> => {
+        const body: AcaoDivergenciaDto = {
+            observacao,
+        };
 
-            await api.post(`/divergencias/${id}/resolver`, body);
-        } catch (error) {
-            throw error
-        }
+        const response = await api.post(
+            `divergencias/${id}/resolver`,
+            body
+        );
+
+        return response.data;
     },
 
-    // Marca a divergência como justificada.
+    /**
+     * POST /api/divergencias/{id}/justificar
+     * Encerra a divergência como Justificada.
+     */
     justificar: async (
         id: number,
         observacao: string
-    ): Promise<void> => {
-        try {
-            const body: AcaoDivergenciaDto = {
-                observacao,
-            };
+    ): Promise<DivergenciaApiDto> => {
+        const body: AcaoDivergenciaDto = {
+            observacao,
+        };
 
-            await api.post(`/divergencias/${id}/justificar`, body);
-        } catch (error) {
-            throw error
-        }
+        const response = await api.post(
+            `divergencias/${id}/justificar`,
+            body
+        );
+
+        return response.data;
     },
 };

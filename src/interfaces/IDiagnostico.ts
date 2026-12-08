@@ -1,4 +1,10 @@
-import type { SituacaoCorrecao, RiscoFiscal, GravidadeDivergencia, StatusDivergencia } from "@/types/diagnostico";
+
+import type {
+    SituacaoCorrecao,
+    RiscoFiscal,
+    GravidadeDivergencia,
+    StatusDivergencia
+} from "@/types/diagnostico";
 
 export interface AlteracaoDiagnostico {
     campo: string;
@@ -28,6 +34,12 @@ export interface ItemDiagnostico {
     valorErp: string | null;
     transcricao: string | null;
     transcricaoGeradaPorIa: boolean;
+
+    tipo: string | null;
+    impactoFinanceiro: number | null;
+    impactoUnidades: number | null;
+    porQueImporta: string | null;
+
     correcao: CorrecaoDiagnostico;
 }
 
@@ -72,6 +84,7 @@ export interface NotaFiscal {
     cnpj_emitente: string;
     nome_emitente?: string | null;
     cnpj_destinatario: string;
+    modelo?: number | null;
     valor_total: number;
     itens: ItemNotaFiscal[];
 }

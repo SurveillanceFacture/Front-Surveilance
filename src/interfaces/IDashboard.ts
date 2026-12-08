@@ -31,7 +31,7 @@ export interface IEvolucaoMes {
     notasAnalisadas: number;
     notasValidadas: number;
     divergencias: number;
-    meta: number;
+    meta: number | null;
 }
 
 export interface IEvolucaoDashboardResponse {
