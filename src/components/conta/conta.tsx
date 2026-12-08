@@ -170,7 +170,7 @@ export default function Conta({ onFechar }: ContaProps) {
                         <button type="submit" className={styles.btnSalvar} disabled={salvando}>
                             {salvando ? "Salvando..." : "Salvar alterações"}
                         </button>
-                        <button type="button" className={styles.btnEditar} onClick={() => setTrocando(true)}>Alterar senha</button>
+                        <button type="button" className={styles.btnSalvar} onClick={() => setTrocando(true)}>Alterar senha</button>
                     </form>
                 </div>
             </div>
