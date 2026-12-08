@@ -460,6 +460,14 @@ function SecaoXml() {
         const invalidos: string[] = [];
 
         for (const file of selecionados) {
+
+            const nome = file.name.toLowerCase();
+
+            if (nome.endsWith(".zip")) {
+                validos.push(file); // a API abre e valida o conteúdo
+                continue;
+            }
+
             if (!file.name.toLowerCase().endsWith(".xml")) {
                 invalidos.push(`${file.name}: extensão inválida.`);
                 continue;
@@ -651,7 +659,7 @@ function SecaoXml() {
 
                 <input
                     type="file"
-                    accept=".xml,application/xml,text/xml"
+                    accept=".xml,.zip,application/xml,text/xml"
                     multiple
                     hidden
                     onChange={selecionarArquivo}
