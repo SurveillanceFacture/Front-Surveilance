@@ -22,7 +22,7 @@ const Login = () => {
 
     const [avisoFechado, setAvisoFechado] = useState(false);
     const expirado = useSyncExternalStore(
-        () => () => {},
+        () => () => { },
         () => window.location.search.includes("expirado=true"),
         () => false
     );
@@ -56,10 +56,13 @@ const Login = () => {
                     <div className={styles.headerlogin}>
                         <h1 className={styles.tituloLogin}>Login</h1>
 
-                        <Image width={120} height={120}
-                               className={styles.logo}
-                               src="/imgs/logoSimples.jpg"
-                               alt="logo Surveillance"
+                        <Image
+                            width={120}
+                            height={120}
+                            className={styles.logo}
+                            src="/imgs/logoSimples.jpg"
+                            alt="Logo Surveillance"
+                            unoptimized
                         />
 
                         <h2 className={styles.subTituloLogin}>

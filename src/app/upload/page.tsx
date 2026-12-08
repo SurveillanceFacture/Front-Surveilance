@@ -136,8 +136,8 @@ function GestaoDadosGerente({ somenteLeitura }: GestaoDadosProps) {
 
 
 function SecaoGestao({
-                         somenteLeitura
-                     }: GestaoDadosProps) {
+    somenteLeitura
+}: GestaoDadosProps) {
     const [arquivos, setArquivos] = useState<
         Record<TipoArquivo, File | null>
     >({
@@ -203,34 +203,34 @@ function SecaoGestao({
         detalhe: string;
         endpoint: string;
     }[] = [
-        {
-            id: "estoque",
-            titulo: "Estoque inicial",
-            descricao:
-                "Envie o arquivo JSON com o estoque inicial da sua loja.",
-            detalhe:
-                "Base de estoque utilizada no início da conciliação.",
-            endpoint: "PUT /estoque-inicial"
-        },
-        {
-            id: "erp",
-            titulo: "Dados do ERP",
-            descricao:
-                "Envie as movimentações de entrada e saída exportadas pelo ERP.",
-            detalhe:
-                "Arquivo de movimentações da competência.",
-            endpoint: "PUT /erp"
-        },
-        {
-            id: "catalogo",
-            titulo: "Catálogo de produtos",
-            descricao:
-                "Envie o catálogo com os produtos, EANs e custos cadastrados.",
-            detalhe:
-                "Base de identificação e consulta dos produtos da loja.",
-            endpoint: "PUT /lojas/{lojaId}/catalogo"
-        }
-    ];
+            {
+                id: "estoque",
+                titulo: "Estoque inicial",
+                descricao:
+                    "Envie o arquivo JSON com o estoque inicial da sua loja.",
+                detalhe:
+                    "Base de estoque utilizada no início da conciliação.",
+                endpoint: "PUT /estoque-inicial"
+            },
+            {
+                id: "erp",
+                titulo: "Dados do ERP",
+                descricao:
+                    "Envie as movimentações de entrada e saída exportadas pelo ERP.",
+                detalhe:
+                    "Arquivo de movimentações da competência.",
+                endpoint: "PUT /erp"
+            },
+            {
+                id: "catalogo",
+                titulo: "Catálogo de produtos",
+                descricao:
+                    "Envie o catálogo com os produtos, EANs e custos cadastrados.",
+                detalhe:
+                    "Base de identificação e consulta dos produtos da loja.",
+                endpoint: "PUT /lojas/{lojaId}/catalogo"
+            }
+        ];
 
     return (
         <section className={styles.painelGerente}>
@@ -275,11 +275,10 @@ function SecaoGestao({
                 {modulos.map(modulo => (
                     <article
                         key={modulo.id}
-                        className={`${styles.cardGestao} ${
-                            somenteLeitura
+                        className={`${styles.cardGestao} ${somenteLeitura
                                 ? styles.cardSomenteLeitura
                                 : ""
-                        }`}
+                            }`}
                     >
                         <div className={styles.topoCardGestao}>
                             <div className={styles.iconeGestao}>
@@ -302,11 +301,10 @@ function SecaoGestao({
                         </span>
 
                         <label
-                            className={`${styles.seletorJson} ${
-                                somenteLeitura
+                            className={`${styles.seletorJson} ${somenteLeitura
                                     ? styles.seletorDesabilitado
                                     : ""
-                            }`}
+                                }`}
                         >
                             <FontAwesomeIcon icon={faFile} />
 
@@ -360,11 +358,10 @@ function SecaoGestao({
             </div>
 
             <section
-                className={`${styles.cardMeta} ${
-                    somenteLeitura
+                className={`${styles.cardMeta} ${somenteLeitura
                         ? styles.cardSomenteLeitura
                         : ""
-                }`}
+                    }`}
             >
                 <div className={styles.iconeGestao}>
                     <FontAwesomeIcon icon={faListCheck} />
@@ -396,7 +393,14 @@ function SecaoGestao({
                             className={styles.inputMeta}
                         />
                     </div>
-                    <button type="button" disabled={somenteLeitura || enviando} onClick={salvarMeta}>Salvar meta</button>
+                    <button
+                        type="button"
+                        className={styles.botaoSalvarMeta}
+                        disabled={somenteLeitura || enviando}
+                        onClick={salvarMeta}
+                    >
+                        {enviando ? "Salvando..." : "Salvar meta"}
+                    </button>
                     {aviso && <p role="status">{aviso}</p>}
 
 
@@ -638,9 +642,8 @@ function SecaoXml() {
             )}
 
             <label
-                className={`${styles.upload} ${
-                    arrastando ? styles.arrastando : ""
-                }`}
+                className={`${styles.upload} ${arrastando ? styles.arrastando : ""
+                    }`}
                 onDragOver={arrastarArquivo}
                 onDragLeave={sairDaArea}
                 onDrop={soltarArquivo}
@@ -785,9 +788,8 @@ function SecaoXml() {
                         ].map(card => (
                             <div
                                 key={card.rotulo}
-                                className={`${styles.cardResumo} ${
-                                    styles[`tom_${card.tom}`]
-                                }`}
+                                className={`${styles.cardResumo} ${styles[`tom_${card.tom}`]
+                                    }`}
                             >
                                 <FontAwesomeIcon
                                     icon={card.icone}
@@ -811,9 +813,8 @@ function SecaoXml() {
 
                             return (
                                 <article
-                                    className={`${
-                                        styles.itemResultado
-                                    } ${styles[`borda_${tom}`]}`}
+                                    className={`${styles.itemResultado
+                                        } ${styles[`borda_${tom}`]}`}
                                     key={`${item.arquivo}-${index}`}
                                 >
                                     <div className={styles.itemTopo}>
@@ -828,9 +829,8 @@ function SecaoXml() {
                                         </div>
 
                                         <span
-                                            className={`${styles.badge} ${
-                                                styles[`tom_${tom}`]
-                                            }`}
+                                            className={`${styles.badge} ${styles[`tom_${tom}`]
+                                                }`}
                                         >
                                             {item.situacao}
                                         </span>
@@ -839,89 +839,89 @@ function SecaoXml() {
                                     {(item.numeroNota ||
                                         item.lojaRazaoSocial ||
                                         item.totalDivergencias > 0) && (
-                                        <div
-                                            className={
-                                                styles.itemDetalhes
-                                            }
-                                        >
-                                            {item.numeroNota && (
-                                                <div
-                                                    className={
-                                                        styles.campo
-                                                    }
-                                                >
-                                                    <span
-                                                        className={
-                                                            styles.campoRotulo
-                                                        }
-                                                    >
-                                                        Nota
-                                                    </span>
-
-                                                    <span
-                                                        className={
-                                                            styles.campoValor
-                                                        }
-                                                    >
-                                                        {item.numeroNota}
-                                                    </span>
-                                                </div>
-                                            )}
-
-                                            {item.lojaRazaoSocial && (
-                                                <div
-                                                    className={
-                                                        styles.campo
-                                                    }
-                                                >
-                                                    <span
-                                                        className={
-                                                            styles.campoRotulo
-                                                        }
-                                                    >
-                                                        Loja
-                                                    </span>
-
-                                                    <span
-                                                        className={
-                                                            styles.campoValor
-                                                        }
-                                                    >
-                                                        {
-                                                            item.lojaRazaoSocial
-                                                        }
-                                                    </span>
-                                                </div>
-                                            )}
-
-                                            {item.totalDivergencias >
-                                                0 && (
+                                            <div
+                                                className={
+                                                    styles.itemDetalhes
+                                                }
+                                            >
+                                                {item.numeroNota && (
                                                     <div
                                                         className={
                                                             styles.campo
                                                         }
                                                     >
-                                                    <span
-                                                        className={
-                                                            styles.campoRotulo
-                                                        }
-                                                    >
-                                                        Divergências
-                                                    </span>
+                                                        <span
+                                                            className={
+                                                                styles.campoRotulo
+                                                            }
+                                                        >
+                                                            Nota
+                                                        </span>
 
                                                         <span
                                                             className={
                                                                 styles.campoValor
                                                             }
                                                         >
-                                                        {
-                                                            item.totalDivergencias
-                                                        }
-                                                    </span>
+                                                            {item.numeroNota}
+                                                        </span>
                                                     </div>
                                                 )}
-                                        </div>
-                                    )}
+
+                                                {item.lojaRazaoSocial && (
+                                                    <div
+                                                        className={
+                                                            styles.campo
+                                                        }
+                                                    >
+                                                        <span
+                                                            className={
+                                                                styles.campoRotulo
+                                                            }
+                                                        >
+                                                            Loja
+                                                        </span>
+
+                                                        <span
+                                                            className={
+                                                                styles.campoValor
+                                                            }
+                                                        >
+                                                            {
+                                                                item.lojaRazaoSocial
+                                                            }
+                                                        </span>
+                                                    </div>
+                                                )}
+
+                                                {item.totalDivergencias >
+                                                    0 && (
+                                                        <div
+                                                            className={
+                                                                styles.campo
+                                                            }
+                                                        >
+                                                            <span
+                                                                className={
+                                                                    styles.campoRotulo
+                                                                }
+                                                            >
+                                                                Divergências
+                                                            </span>
+
+                                                            <span
+                                                                className={
+                                                                    styles.campoValor
+                                                                }
+                                                            >
+                                                                {
+                                                                    item.totalDivergencias
+                                                                }
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                            </div>
+                                        )}
 
                                     {item.chaveAcesso && (
                                         <div className={styles.campo}>

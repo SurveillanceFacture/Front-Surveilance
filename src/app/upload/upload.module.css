@@ -1021,3 +1021,43 @@
 .avisoSomenteLeitura {
     color: #0C3B2E;
 }
+
+.botaoSalvarMeta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 24px;
+    margin-top: 14px;
+
+    background-color: #0C3B2E;
+    color: #FFFFFF;
+
+    border: 1px solid #0C3B2E;
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+                transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.botaoSalvarMeta:hover:not(:disabled) {
+    background-color: #145541;
+    border-color: #145541;
+    box-shadow: 0 4px 10px rgba(12, 59, 46, 0.18);
+    transform: translateY(-1px);
+}
+
+.botaoSalvarMeta:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.botaoSalvarMeta:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+}
