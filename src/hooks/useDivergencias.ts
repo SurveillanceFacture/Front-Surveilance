@@ -1,11 +1,8 @@
-
 "use client";
 
 import {
-    useCallback,
     useEffect,
     useMemo,
-    useRef,
     useState,
 } from "react";
 
@@ -144,6 +141,7 @@ export const nomeStatus = (status: StatusDivergencia) => {
         EmAnalise: "Em análise",
         Resolvida: "Resolvida",
         Justificada: "Justificada",
+        CorrecaoGerada: "Correção gerada",
     };
 
     return nomes[status];
@@ -156,6 +154,7 @@ export function classeStatus(status: string) {
         EmAnalise: "em-analise",
         Resolvida: "resolvida",
         Justificada: "resolvida",
+        CorrecaoGerada: "resolvida",
     };
 
     return classes[status] || "";
@@ -205,21 +204,6 @@ export const montarPaginas = (
 export function useDivergencias() {
     const { lojaSelecionada, carregandoLojas } = useUser();
 
-    // Dados recebidos da API.
-    const [dados, setDados] = useState<DivergenciaListaApiDto[]>([]);
-    const [detalhe, setDetalhe] =
-        useState<DivergenciaApiDto | null>(null);
-
-    // Estados de carregamento.
-    const [carregando, setCarregando] = useState(true);
-    const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
-    const [processandoAcao, setProcessandoAcao] = useState(false);
-
-    // Estados de erro.
-    const [erro, setErro] = useState("");
-    const [erroDetalhe, setErroDetalhe] = useState("");
-    const [erroAcao, setErroAcao] = useState("");
-
     // Filtros.
     const [busca, setBusca] = useState("");
     const [gravidade, setGravidade] =
@@ -228,16 +212,17 @@ export function useDivergencias() {
         useState<"Todos" | StatusDivergencia>("Todos");
     const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
-    // Paginação e seleção.
+    // Paginação.
     const [pagina, setPagina] = useState(1);
-    const [totalRegistros, setTotalRegistros] = useState(0);
-    const [totalPaginasApi, setTotalPaginasApi] = useState(1);
 
-    const [selecionadoId, setSelecionadoId] =
+    // Seleção feita pelo usuário; o item efetivamente selecionado é derivado da página atual.
+    const [selecionadoManual, setSelecionadoId] =
         useState<number | null>(null);
 
-    // Identifica a requisição mais recente para evitar respostas antigas.
-    const requisicaoAtual = useRef(0);
+    // Estados de ação.
+    const [processandoAcao, setProcessandoAcao] = useState(false);
+    const [erroAnalise, setErroAnalise] = useState("");
+    const [erroAcao, setErroAcao] = useState("");
 
     // Cópia da chave.
     const [copiado, setCopiado] = useState(false);
@@ -246,7 +231,8 @@ export function useDivergencias() {
     const [modalAcao, setModalAcao] = useState<ModalAcao>(null);
     const [observacao, setObservacao] = useState("");
 
-    // Permite atualizar os detalhes depois de uma ação.
+    // Incrementados para recarregar a lista e os detalhes depois de uma ação.
+    const [versaoLista, setVersaoLista] = useState(0);
     const [versaoDetalhe, setVersaoDetalhe] = useState(0);
 
     const filtrosAtivos =
@@ -254,143 +240,160 @@ export function useDivergencias() {
         gravidade !== "Todas" ||
         status !== "Todos";
 
-    const lojaId = lojaSelecionada?.lojaId;
+    // ---- Listagem paginada e filtrada na API ----
+    // O resultado guarda a "chave" da consulta que o gerou; "carregando" é derivado:
+    // enquanto a chave do resultado difere da chave atual, ainda há consulta em andamento.
+    const lojaId = lojaSelecionada?.lojaId || undefined;
 
-    // Busca a listagem paginada e filtrada na API.
-    const carregarDivergencias = useCallback(async () => {
-        if (carregandoLojas) return;
-
-        const idRequisicao = ++requisicaoAtual.current;
-
-        try {
-            setCarregando(true);
-            setErro("");
-
-            const resposta = await divergenciasService.listar({
-                pagina,
-                tamanho: POR_PAGINA,
-                busca: busca.trim() || undefined,
-                gravidade:
-                    gravidade === "Todas" ? undefined : gravidade,
-                status:
-                    status === "Todos" ? undefined : status,
-                lojaId: lojaId || undefined,
-            });
-
-            // Ignora respostas de requisições anteriores.
-            if (idRequisicao !== requisicaoAtual.current) return;
-
-            const paginas = Math.max(1, resposta.totalPaginas || 1);
-
-            // Se a página atual deixou de existir, volta para a última válida.
-            if (pagina > paginas) {
-                setPagina(paginas);
-                return;
-            }
-
-            setDados(resposta.itens ?? []);
-            setTotalRegistros(resposta.total ?? 0);
-            setTotalPaginasApi(paginas);
-        } catch (error) {
-            if (idRequisicao !== requisicaoAtual.current) return;
-
-            console.error("Erro ao carregar divergências:", error);
-
-            setErro("Não foi possível carregar as divergências.");
-            setDados([]);
-            setTotalRegistros(0);
-            setTotalPaginasApi(1);
-        } finally {
-            if (idRequisicao === requisicaoAtual.current) {
-                setCarregando(false);
-            }
-        }
-    }, [
-        carregandoLojas,
+    const chaveLista = JSON.stringify([
         pagina,
-        busca,
+        busca.trim(),
         gravidade,
         status,
-        lojaId,
+        lojaId ?? null,
+        versaoLista,
     ]);
 
+    const [resultadoLista, setResultadoLista] = useState<{
+        chave: string | null;
+        itens: DivergenciaListaApiDto[];
+        total: number;
+        paginas: number;
+        erro: string;
+    }>({ chave: null, itens: [], total: 0, paginas: 1, erro: "" });
+
     useEffect(() => {
-        carregarDivergencias();
+        if (carregandoLojas) return;
+
+        let cancelado = false;
+
+        const buscarLista = async () => {
+            try {
+                const resposta = await divergenciasService.listar({
+                    pagina,
+                    tamanho: POR_PAGINA,
+                    busca: busca.trim() || undefined,
+                    gravidade:
+                        gravidade === "Todas" ? undefined : gravidade,
+                    status:
+                        status === "Todos" ? undefined : status,
+                    lojaId,
+                });
+
+                if (cancelado) return;
+
+                const paginas = Math.max(1, resposta.totalPaginas || 1);
+
+                // Se a página atual deixou de existir, volta para a última válida.
+                if (pagina > paginas) {
+                    setPagina(paginas);
+                    return;
+                }
+
+                setResultadoLista({
+                    chave: chaveLista,
+                    itens: resposta.itens ?? [],
+                    total: resposta.total ?? 0,
+                    paginas,
+                    erro: "",
+                });
+            } catch (error) {
+                if (cancelado) return;
+
+                console.error("Erro ao carregar divergências:", error);
+
+                setResultadoLista({
+                    chave: chaveLista,
+                    itens: [],
+                    total: 0,
+                    paginas: 1,
+                    erro: "Não foi possível carregar as divergências.",
+                });
+            }
+        };
+
+        void buscarLista();
 
         return () => {
-            requisicaoAtual.current++;
+            cancelado = true;
         };
-    }, [carregarDivergencias]);
+        // chaveLista resume pagina, busca, gravidade, status, lojaId e versaoLista.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [chaveLista, carregandoLojas]);
+
+    const carregando = resultadoLista.chave !== chaveLista;
+    const dados = resultadoLista.itens;
+    const totalRegistros = resultadoLista.total;
+    const totalPaginasApi = resultadoLista.paginas;
+    const erro =
+        erroAnalise ||
+        (resultadoLista.chave === chaveLista ? resultadoLista.erro : "");
+
+    const carregarDivergencias = () => setVersaoLista((atual) => atual + 1);
 
     // A API já filtra pela loja selecionada.
-    const dadosDaLoja = useMemo(() => {
-        return dados;
-    }, [dados]);
+    const dadosDaLoja = dados;
 
     // Mantém uma divergência selecionada na página atual.
+    const selecionadoId =
+        selecionadoManual !== null &&
+        dadosDaLoja.some((item) => item.divergenciaId === selecionadoManual)
+            ? selecionadoManual
+            : (dadosDaLoja[0]?.divergenciaId ?? null);
+
+    // ---- Detalhes da divergência selecionada ----
+    const chaveDetalhe =
+        selecionadoId === null ? null : `${selecionadoId}:${versaoDetalhe}`;
+
+    const [resultadoDetalhe, setResultadoDetalhe] = useState<{
+        chave: string | null;
+        detalhe: DivergenciaApiDto | null;
+        erro: string;
+    }>({ chave: null, detalhe: null, erro: "" });
+
     useEffect(() => {
-        const primeiroId =
-            dadosDaLoja[0]?.divergenciaId ?? null;
-
-        setSelecionadoId((atual) => {
-            if (
-                atual !== null &&
-                dadosDaLoja.some(
-                    (item) => item.divergenciaId === atual
-                )
-            ) {
-                return atual;
-            }
-
-            return primeiroId;
-        });
-    }, [dadosDaLoja]);
-
-    // Busca os detalhes da divergência selecionada.
-    useEffect(() => {
-        if (selecionadoId === null) {
-            setDetalhe(null);
-            setErroDetalhe("");
-            setCarregandoDetalhe(false);
-            return;
-        }
+        if (selecionadoId === null) return;
 
         let cancelado = false;
 
         const buscarDetalhe = async () => {
             try {
-                setCarregandoDetalhe(true);
-                setErroDetalhe("");
-                setDetalhe(null);
-
                 const resposta =
                     await divergenciasService.obterPorId(selecionadoId);
 
                 if (!cancelado) {
-                    setDetalhe(resposta);
+                    setResultadoDetalhe({
+                        chave: chaveDetalhe,
+                        detalhe: resposta,
+                        erro: "",
+                    });
                 }
             } catch (error) {
                 console.error("Erro ao carregar detalhes:", error);
 
                 if (!cancelado) {
-                    setErroDetalhe(
-                        "Não foi possível carregar os detalhes desta divergência."
-                    );
-                    setDetalhe(null);
-                }
-            } finally {
-                if (!cancelado) {
-                    setCarregandoDetalhe(false);
+                    setResultadoDetalhe({
+                        chave: chaveDetalhe,
+                        detalhe: null,
+                        erro: "Não foi possível carregar os detalhes desta divergência.",
+                    });
                 }
             }
         };
 
-        buscarDetalhe();
+        void buscarDetalhe();
 
         return () => {
             cancelado = true;
         };
-    }, [selecionadoId, versaoDetalhe]);
+        // chaveDetalhe resume selecionadoId e versaoDetalhe.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [chaveDetalhe]);
+
+    const detalheAtual = resultadoDetalhe.chave === chaveDetalhe;
+    const detalhe = detalheAtual ? resultadoDetalhe.detalhe : null;
+    const erroDetalhe = detalheAtual ? resultadoDetalhe.erro : "";
+    const carregandoDetalhe = selecionadoId !== null && !detalheAtual;
 
     // Ordena os registros recebidos da API por gravidade.
     const filtrados = useMemo(() => {
@@ -482,17 +485,17 @@ export function useDivergencias() {
 
         try {
             setProcessandoAcao(true);
-            setErro("");
+            setErroAnalise("");
 
             const id = selecionado.divergenciaId;
 
             await divergenciasService.iniciarRevisao(id);
 
-            await carregarDivergencias();
+            carregarDivergencias();
             setVersaoDetalhe((atual) => atual + 1);
         } catch (error) {
             console.error("Erro ao iniciar análise:", error);
-            setErro("Não foi possível iniciar a análise.");
+            setErroAnalise("Não foi possível iniciar a análise.");
         } finally {
             setProcessandoAcao(false);
         }
@@ -544,7 +547,7 @@ export function useDivergencias() {
                 );
             }
 
-            await carregarDivergencias();
+            carregarDivergencias();
             setVersaoDetalhe((atual) => atual + 1);
 
             setModalAcao(null);
