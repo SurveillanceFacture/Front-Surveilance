@@ -116,7 +116,7 @@ const Login = () => {
                             </label>
                         </div>
 
-                        <Link href="/recuperar-senha" style={{ color: "inherit", fontSize: "0.85rem" }}>
+                        <Link href="/recuperar-senha" style={{ color: "#0C3B2E", fontSize: "0.85rem" }}>
                             Esqueci minha senha
                         </Link>
 
