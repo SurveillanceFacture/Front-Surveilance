@@ -229,32 +229,36 @@ function SecaoGestao({
         catalogo: null
     });
 
-    const [meta, setMeta] = useState("");
     const [aviso, setAviso] = useState("");
     const [enviando, setEnviando] = useState(false);
 
     const { lojaSelecionada } = useUser();
     const { salvarErp } = useCorrecao();
 
-    // Mostra no campo a meta que já está cadastrada na loja (GET /lojas/{id}).
+    const lojaId = lojaSelecionada?.lojaId;
+    const metaCadastrada = lojaSelecionada?.metaMensalNotas;
+
+// A meta fica associada à loja: ao trocar de loja, o campo esvazia sozinho.
+    const [metaLoja, setMetaLoja] = useState({ lojaId, valor: "" });
+    const meta = metaLoja.lojaId === lojaId ? metaLoja.valor : "";
+    const setMeta = (valor: string) => setMetaLoja({ lojaId, valor });
+
+// Mostra no campo a meta que já está cadastrada na loja (GET /lojas/{id}).
     useEffect(() => {
-        if (ocultarMeta || !lojaSelecionada) {
-            setMeta("");
-            return;
-        }
+        if (ocultarMeta || lojaId === undefined) return;
 
         let ativo = true;
 
-        api.get<{ metaMensalNotas: number | null }>(`lojas/${lojaSelecionada.lojaId}`)
-            .then(r => {
-                if (ativo) setMeta(r.data.metaMensalNotas?.toString() ?? "");
-            })
-            .catch(() => {
-                if (ativo) setMeta(lojaSelecionada.metaMensalNotas?.toString() ?? "");
-            });
+        const mostrar = (valor?: number | null) => {
+            if (ativo) setMetaLoja({ lojaId, valor: valor?.toString() ?? "" });
+        };
+
+        api.get<{ metaMensalNotas: number | null }>(`lojas/${lojaId}`)
+            .then(r => mostrar(r.data.metaMensalNotas))
+            .catch(() => mostrar(metaCadastrada));
 
         return () => { ativo = false; };
-    }, [lojaSelecionada?.lojaId, ocultarMeta]);
+    }, [lojaId, metaCadastrada, ocultarMeta]);
 
     async function executar<T>(
         acao: () => Promise<T>,
@@ -355,6 +359,7 @@ function SecaoGestao({
                     typeof erp !== "object" ||
                     Array.isArray(erp)
                 ) {
+
                     throw new Error(
                         "O conteúdo do ERP precisa ser um objeto JSON."
                     );
