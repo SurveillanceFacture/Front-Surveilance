@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import RelatorioPeriodo from "@/components/modals/relatorio";
 
 import { useUser } from "@/contexts/UserContext";
 import { useDashboard } from "@/hooks/useDashboard";
@@ -56,6 +57,9 @@ export default function PainelExecutivo() {
 
     const perfil = (user?.role ?? "").trim().toLowerCase();
     const isAdministrador = perfil === "administrador";
+    // Fechamento, estoque, ranking e resumo do período são exclusivos do Auditor no back.
+    const isAuditor = perfil === "auditor";
+    const [relatorioAberto, setRelatorioAberto] = useState(false);
 
     const [periodoSelecionado, setPeriodoSelecionado] =
         useState<PeriodoDashboard>("Ultimos30Dias");
@@ -170,7 +174,20 @@ export default function PainelExecutivo() {
                         </div>
                     </div>
 
-                    <div className="painel-filtros">
+                    <div className="painel-filtros d-flex align-items-center gap-2">
+                        {isAuditor && (
+                            <div className="filtro-periodo d-flex align-items-center">
+                                <button
+                                    type="button"
+                                    onClick={() => setRelatorioAberto(true)}
+                                    className="btn btn-sm filtro-btn"
+                                >
+                                    <i className="bi bi-file-earmark-text me-1"></i>
+                                    Relatório do período
+                                </button>
+                            </div>
+                        )}
+
                         <div className="filtro-periodo d-flex align-items-center">
                             {periodos.map((periodo, index) => (
                                 <button
@@ -182,7 +199,7 @@ export default function PainelExecutivo() {
                                     className={`btn btn-sm filtro-btn ${periodoSelecionado === periodo.valor
                                         ? "ativo"
                                         : ""
-                                        }`}
+                                    }`}
                                 >
                                     {index === 0 && (
                                         <i className="bi bi-calendar3 me-1"></i>
@@ -503,6 +520,10 @@ export default function PainelExecutivo() {
                 </div>
 
             </div>
+
+            {relatorioAberto && (
+                <RelatorioPeriodo onFechar={() => setRelatorioAberto(false)} />
+            )}
         </DefaultLayout>
     );
 }

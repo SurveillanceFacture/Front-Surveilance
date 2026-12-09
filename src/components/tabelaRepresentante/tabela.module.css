@@ -2,7 +2,7 @@
 .tabela {
   width: 100%;
   border-collapse: collapse;
-   min-width: 550px;
+  min-width: 550px;
 }
 
 .tabela th {
@@ -80,13 +80,13 @@
 }
 
 .containerAcoes {
-    position: relative;
-    display: inline-block;
+  position: relative;
+  display: inline-block;
 }
 
 .inativado {
-    background-color: #f1efe8;
-    color: #858585;
+  background-color: #f1efe8;
+  color: #858585;
 }
 
 

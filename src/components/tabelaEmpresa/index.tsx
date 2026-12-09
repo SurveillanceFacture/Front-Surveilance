@@ -140,7 +140,9 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
 
             setNotificacao({
                 titulo: "Erro",
-                mensagem: "Não foi possível salvar a empresa."
+                mensagem:
+                    (error as any)?.response?.data?.detail ||
+                    "Não foi possível salvar a empresa."
             });
 
             throw error;
@@ -211,87 +213,87 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
         <>
             <table className={styles.tabela}>
                 <thead>
-                    <tr>
-                        <th>CNPJ DA EMPRESA</th>
-                        <th>NOME DA EMPRESA</th>
-                        <th>AUDITOR RESPONSÁVEL</th>
-                        <th>AÇÕES</th>
-                    </tr>
+                <tr>
+                    <th>CNPJ DA EMPRESA</th>
+                    <th>NOME DA EMPRESA</th>
+                    <th>AUDITOR RESPONSÁVEL</th>
+                    <th>AÇÕES</th>
+                </tr>
                 </thead>
 
                 <tbody>
-                    {carregando && (
-                        <tr>
-                            <td colSpan={4}>Carregando empresas...</td>
-                        </tr>
-                    )}
+                {carregando && (
+                    <tr>
+                        <td colSpan={4}>Carregando empresas...</td>
+                    </tr>
+                )}
 
-                    {!carregando && erro && (
-                        <tr>
-                            <td colSpan={4}>{erro}</td>
-                        </tr>
-                    )}
+                {!carregando && erro && (
+                    <tr>
+                        <td colSpan={4}>{erro}</td>
+                    </tr>
+                )}
 
-                    {!carregando && !erro && empresasPaginadas.length === 0 && (
-                        <tr>
-                            <td colSpan={4}>
-                                Nenhuma empresa encontrada.
-                            </td>
-                        </tr>
-                    )}
+                {!carregando && !erro && empresasPaginadas.length === 0 && (
+                    <tr>
+                        <td colSpan={4}>
+                            Nenhuma empresa encontrada.
+                        </td>
+                    </tr>
+                )}
 
-                    {!carregando && !erro && empresasPaginadas.map((empresa) => (
-                        <tr
-                            key={empresa.lojaId}
-                            className={!empresa.status ? styles.inativado : ""}
-                        >
-                            <td>{empresa.cnpj}</td>
+                {!carregando && !erro && empresasPaginadas.map((empresa) => (
+                    <tr
+                        key={empresa.lojaId}
+                        className={!empresa.status ? styles.inativado : ""}
+                    >
+                        <td>{empresa.cnpj}</td>
 
-                            <td>{empresa.razaoSocial}</td>
+                        <td>{empresa.razaoSocial}</td>
 
-                            <td>
-                                {empresa.auditor?.nome ?? "Não atribuído"}
-                            </td>
+                        <td>
+                            {empresa.auditor?.nome ?? "Não atribuído"}
+                        </td>
 
-                            <td>
-                                <div className={styles.containerAcoes}>
-                                    <button
-                                        type="button"
-                                        className={styles.botaoAcao}
-                                        aria-label={`Configurar ${empresa.razaoSocial}`}
-                                        title="Configurar empresa"
-                                        onClick={() =>
-                                            setEmpresaSelecionada(
-                                                empresaSelecionada?.lojaId === empresa.lojaId
-                                                    ? null
-                                                    : empresa
-                                            )
-                                        }
-                                    >
+                        <td>
+                            <div className={styles.containerAcoes}>
+                                <button
+                                    type="button"
+                                    className={styles.botaoAcao}
+                                    aria-label={`Configurar ${empresa.razaoSocial}`}
+                                    title="Configurar empresa"
+                                    onClick={() =>
+                                        setEmpresaSelecionada(
+                                            empresaSelecionada?.lojaId === empresa.lojaId
+                                                ? null
+                                                : empresa
+                                        )
+                                    }
+                                >
                                         <span className={styles.spanAcoes}>
                                             <FontAwesomeIcon
                                                 icon={faSliders}
                                                 size="1x"
                                             />
                                         </span>
-                                    </button>
+                                </button>
 
-                                    {empresaSelecionada?.lojaId === empresa.lojaId && (
-                                        <Acoes
-                                            ativo={empresa.status}
-                                            onFechar={() => setEmpresaSelecionada(null)}
-                                            onEditar={() => {
-                                                setEmpresaEmEdicao(empresa);
-                                                setEmpresaSelecionada(null);
-                                            }}
-                                            onInativar={() => inativarEmpresa(empresa)}
-                                            onReativar={() => reativarEmpresa(empresa)}
-                                        />
-                                    )}
-                                </div>
-                            </td>
-                        </tr>
-                    ))}
+                                {empresaSelecionada?.lojaId === empresa.lojaId && (
+                                    <Acoes
+                                        ativo={empresa.status}
+                                        onFechar={() => setEmpresaSelecionada(null)}
+                                        onEditar={() => {
+                                            setEmpresaEmEdicao(empresa);
+                                            setEmpresaSelecionada(null);
+                                        }}
+                                        onInativar={() => inativarEmpresa(empresa)}
+                                        onReativar={() => reativarEmpresa(empresa)}
+                                    />
+                                )}
+                            </div>
+                        </td>
+                    </tr>
+                ))}
                 </tbody>
             </table>
 

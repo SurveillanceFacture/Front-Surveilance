@@ -9,7 +9,8 @@ export type StatusDivergencia =
     | "Aberta"
     | "EmAnalise"
     | "Resolvida"
-    | "Justificada";
+    | "Justificada"
+    | "CorrecaoGerada";
 
 export type HistoricoDivergenciaDto = {
     statusAnterior: StatusDivergencia;

@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import styles from "./cadastro.module.css";
-import { api } from "@/services/api";
+import { buscarTodasAsPaginas } from "@/services/api";
+import { listarGerentesDisponiveis } from "@/services/empresaService";
 import type { EmpresaRequest } from "@/types/empresa";
 import type { RepresentanteRequest, RepresentanteCadastroRequest } from "@/types/representante";
 
 interface Usuario {
     usuarioId: string;
     nomeUsuario: string;
-    tipoUsuarioId: number;
 }
 
 interface DadosCadastro {
@@ -41,26 +41,26 @@ interface DadosCadastro {
 
 type CadastroProps =
     | {
-        tipo: "empresa";
-        modo: "cadastrar" | "editar";
-        dados?: DadosCadastro;
-        onFechar: () => void;
-        onSalvar?: (dados: EmpresaRequest) => Promise<void> | void;
-    }
+    tipo: "empresa";
+    modo: "cadastrar" | "editar";
+    dados?: DadosCadastro;
+    onFechar: () => void;
+    onSalvar?: (dados: EmpresaRequest) => Promise<void> | void;
+}
     | {
-        tipo: "representante";
-        modo: "cadastrar";
-        dados?: DadosCadastro;
-        onFechar: () => void;
-        onSalvar?: (dados: RepresentanteCadastroRequest) => Promise<void> | void;
-    }
+    tipo: "representante";
+    modo: "cadastrar";
+    dados?: DadosCadastro;
+    onFechar: () => void;
+    onSalvar?: (dados: RepresentanteCadastroRequest) => Promise<void> | void;
+}
     | {
-        tipo: "representante";
-        modo: "editar";
-        dados?: DadosCadastro;
-        onFechar: () => void;
-        onSalvar?: (dados: RepresentanteRequest) => Promise<void> | void;
-    };
+    tipo: "representante";
+    modo: "editar";
+    dados?: DadosCadastro;
+    onFechar: () => void;
+    onSalvar?: (dados: RepresentanteRequest) => Promise<void> | void;
+};
 
 export default function Cadastro(props: CadastroProps) {
 
@@ -80,7 +80,8 @@ export default function Cadastro(props: CadastroProps) {
 
     const [cnpj, setCnpj] = useState(dados?.cnpj ?? "");
 
-    const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+    const [auditores, setAuditores] = useState<Usuario[]>([]);
+    const [gerentes, setGerentes] = useState<Usuario[]>([]);
 
     const [auditorId, setAuditorId] = useState(
         dados?.auditor?.usuarioId ?? ""
@@ -90,7 +91,6 @@ export default function Cadastro(props: CadastroProps) {
         dados?.gerente?.usuarioId ?? ""
     );
 
-    const [gerentesVinculados, setGerentesVinculados] = useState<string[]>([]);
 
     // CAMPOS DE REPRESENTANTE
     const [nomeRepresentante, setNomeRepresentante] = useState(
@@ -100,6 +100,7 @@ export default function Cadastro(props: CadastroProps) {
     const [email, setEmail] = useState(dados?.email ?? "");
 
     const [senha, setSenha] = useState("");
+    const [novaSenha, setNovaSenha] = useState("");
 
     const [tipoUsuarioId, setTipoUsuarioId] = useState(
         dados?.tipoUsuarioId?.toString() ?? ""
@@ -110,52 +111,51 @@ export default function Cadastro(props: CadastroProps) {
     const [erro, setErro] = useState("");
 
     // CARREGAMENTO DOS DADOS DE EMPRESA
+    // Auditores: todos os ativos (percorre as páginas da API).
+    // Gerentes: o back já devolve só os que estão sem loja (mais o da própria loja, na edição).
     useEffect(() => {
         if (tipo !== "empresa") return;
 
+        let ativo = true;
+
         async function carregarDados() {
             try {
-                const [respostaUsuarios, respostaLojas] = await Promise.all([
-                    api.get("usuarios"),
-                    api.get("lojas")
+                const [listaAuditores, listaGerentes] = await Promise.all([
+                    buscarTodasAsPaginas<{ usuarioId: string; nomeUsuario: string }>(
+                        "usuarios",
+                        { tipoUsuarioId: 2, ativo: true }
+                    ),
+                    listarGerentesDisponiveis(dados?.lojaId)
                 ]);
 
-                const listaUsuarios = Array.isArray(respostaUsuarios.data)
-                    ? respostaUsuarios.data
-                    : respostaUsuarios.data.itens ?? [];
+                if (!ativo) return;
 
-                const listaLojas = Array.isArray(respostaLojas.data)
-                    ? respostaLojas.data
-                    : respostaLojas.data.itens ?? [];
+                setAuditores(
+                    listaAuditores.itens.map(u => ({
+                        usuarioId: u.usuarioId,
+                        nomeUsuario: u.nomeUsuario
+                    }))
+                );
 
-                setUsuarios(listaUsuarios);
-
-                const idsGerentes = listaLojas
-                    .filter((loja: any) => loja.lojaId !== dados?.lojaId)
-                    .map((loja: any) => loja.gerente?.usuarioId)
-                    .filter(Boolean);
-
-                setGerentesVinculados(idsGerentes);
+                setGerentes(
+                    listaGerentes.map(g => ({
+                        usuarioId: g.usuarioId,
+                        nomeUsuario: g.nome
+                    }))
+                );
 
             } catch (error) {
                 console.error("Erro ao carregar dados:", error);
-                setErro("Não foi possível carregar os usuários e empresas.");
+                if (ativo) setErro("Não foi possível carregar os auditores e gerentes.");
             }
         }
 
         carregarDados();
+
+        return () => {
+            ativo = false;
+        };
     }, [tipo, dados?.lojaId]);
-
-    // FILTROS DE EMPRESA
-    const auditores = usuarios.filter(
-        usuario => usuario.tipoUsuarioId === 2
-    );
-
-    const gerentes = usuarios.filter(
-        usuario =>
-            usuario.tipoUsuarioId === 3 &&
-            !gerentesVinculados.includes(usuario.usuarioId)
-    );
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -224,6 +224,15 @@ export default function Cadastro(props: CadastroProps) {
                     tipoUsuarioId: Number(tipoUsuarioId)
                 };
 
+                if (props.modo === "editar" && novaSenha) {
+                    if (novaSenha.length < 8) {
+                        setErro("A nova senha precisa ter ao menos 8 caracteres.");
+                        return;
+                    }
+
+                    dadosRepresentante.novaSenha = novaSenha;
+                }
+
                 if (props.modo === "cadastrar") {
 
                     if (!senha.trim()) {
@@ -271,7 +280,7 @@ export default function Cadastro(props: CadastroProps) {
         >
             <div
                 className={`${styles.modal} ${tipo === "empresa" ? styles.modalEmpresa : styles.modalRepresentante
-                    }`}
+                }`}
                 onClick={e => e.stopPropagation()}
             >
                 <h2>
@@ -403,6 +412,19 @@ export default function Cadastro(props: CadastroProps) {
                                 <option value="2">Auditor</option>
                                 <option value="3">Gerente</option>
                             </select>
+
+                            {modo === "editar" && (
+                                <>
+                                    <label>Nova senha (opcional)</label>
+                                    <input
+                                        type="password"
+                                        value={novaSenha}
+                                        onChange={e => setNovaSenha(e.target.value)}
+                                        placeholder="Deixe em branco para manter"
+                                        autoComplete="new-password"
+                                    />
+                                </>
+                            )}
 
                             {modo === "cadastrar" && (
                                 <>

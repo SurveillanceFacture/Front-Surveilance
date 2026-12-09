@@ -233,6 +233,7 @@ export const documentoCorrecaoService = {
 
                     for (const entrada of entradas) {
                         try {
+
                             const conteudo = await entrada.async("string");
 
                             documentos.push(

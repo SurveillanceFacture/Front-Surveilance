@@ -106,13 +106,17 @@ export function useDiagnostico() {
             setDiagnostico(null);
             setDiagnosticos([]);
 
-            // Primeira página de divergências
+            // O back filtra pela loja e pagina (máx. 100 por página).
+            const filtroLoja = lojaSelecionada
+                ? { lojaId: lojaSelecionada.lojaId }
+                : {};
+
             const primeiraPagina = await divergenciasService.listar({
+                ...filtroLoja,
                 pagina: 1,
-                tamanho: 20,
+                tamanho: 100,
             });
 
-            // Demais páginas
             const paginasRestantes = Array.from(
                 {
                     length: Math.max(
@@ -126,23 +130,17 @@ export function useDiagnostico() {
             const demaisPaginas = await Promise.all(
                 paginasRestantes.map((pagina) =>
                     divergenciasService.listar({
+                        ...filtroLoja,
                         pagina,
-                        tamanho: 20,
+                        tamanho: 100,
                     })
                 )
             );
 
-            const divergencias = [
+            const divergenciasDaLoja = [
                 ...primeiraPagina.itens,
                 ...demaisPaginas.flatMap((pagina) => pagina.itens),
             ];
-
-            // Filtra as divergências da loja selecionada
-            const divergenciasDaLoja = lojaSelecionada
-                ? divergencias.filter(
-                    (item) => item.lojaId === lojaSelecionada.lojaId
-                )
-                : divergencias;
 
             // Obtém os IDs únicos das comparações
             const comparacaoIds = Array.from(

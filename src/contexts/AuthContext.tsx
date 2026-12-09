@@ -1,9 +1,9 @@
 
 "use client";
-import { createContext, useContext, useEffect, useState, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useMemo, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import secureLocalStorage from "react-secure-storage";
-import { fazerLogin } from "@/services/authService";
+import { fazerLogin, renovarSessao } from "@/services/authService";
 import type { IUsuario } from "@/interfaces/IUsuario";
 import type { ILoginRequest } from "@/interfaces/ILogin";
 import type { IAuthContext } from "@/interfaces/IAuthContext";
@@ -17,6 +17,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [usuario, setUsuario] = useState<IUsuario | null>(null);
     const [token, setToken] = useState<string | null>(null);
     const [carregando, setCarregando] = useState(true);
+    // Validade do token em uso. Fica separada de "usuario" para que renovar a sessão
+    // não recarregue lojas/foto, que dependem da identidade do objeto usuario.
+    const [expiraEm, setExpiraEm] = useState<string | null>(null);
+    const ultimaAtividade = useRef(Date.now());
 
     // Recupera a sessão salva
     useEffect(() => {
@@ -36,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (sessaoValida) {
             setToken(tokenSalvo as string);
             setUsuario(usuarioSalvo);
+            setExpiraEm(usuarioSalvo!.expiraEm);
         } else {
             secureLocalStorage.removeItem("token");
             secureLocalStorage.removeItem("usuario");
@@ -71,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setToken(resposta.token);
         setUsuario(dadosUsuario);
+        setExpiraEm(resposta.expiraEm);
     }
 
     // Encerra a sessão
@@ -80,38 +86,80 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setToken(null);
         setUsuario(null);
+        setExpiraEm(null);
     }
+
+    // Registra atividade do usuário (só quem está usando a tela tem a sessão renovada).
+    useEffect(() => {
+        if (!token) return;
+
+        const marcar = () => { ultimaAtividade.current = Date.now(); };
+        const eventos = ["pointerdown", "keydown", "scroll"] as const;
+
+        marcar();
+        eventos.forEach((e) => window.addEventListener(e, marcar, { passive: true }));
+
+        return () => eventos.forEach((e) => window.removeEventListener(e, marcar));
+    }, [token]);
+
+    // Renova o token (POST /Autenticacao/renovar) ~2 min antes de vencer, se houve atividade recente.
+    // Sem atividade, ou se a renovação falhar, o temporizador de expiração abaixo encerra a sessão.
+    useEffect(() => {
+        if (!token || !expiraEm || carregando) return;
+
+        const expiracao = new Date(expiraEm).getTime();
+        const espera = Math.max(0, expiracao - Date.now() - 2 * 60 * 1000);
+
+        const temporizador = window.setTimeout(async () => {
+            const ativoRecentemente = Date.now() - ultimaAtividade.current < 10 * 60 * 1000;
+            if (!ativoRecentemente) return;
+
+            try {
+                const nova = await renovarSessao();
+
+                const salvo = secureLocalStorage.getItem("usuario") as IUsuario | null;
+                secureLocalStorage.setItem("token", nova.token);
+                if (salvo) {
+                    secureLocalStorage.setItem("usuario", { ...salvo, expiraEm: nova.expiraEm });
+                }
+
+                setToken(nova.token);
+                setExpiraEm(nova.expiraEm);
+            } catch {
+                // Mantém o token atual; o temporizador de expiração cuida do resto.
+            }
+        }, espera);
+
+        return () => window.clearTimeout(temporizador);
+    }, [token, expiraEm, carregando]);
 
     // Monitora automaticamente a expiração
     useEffect(() => {
-        if (!token || !usuario || carregando) return;
+        if (!token || !usuario || !expiraEm || carregando) return;
 
-        const expiracao = new Date(usuario.expiraEm).getTime();
+        const expiracao = new Date(expiraEm).getTime();
         const tempoRestante = expiracao - Date.now();
 
-        if (!Number.isFinite(expiracao) || tempoRestante <= 0) {
+        const encerrar = () => {
             secureLocalStorage.removeItem("token");
             secureLocalStorage.removeItem("usuario");
 
             setToken(null);
             setUsuario(null);
+            setExpiraEm(null);
 
             router.replace("/login?expirado=true");
+        };
+
+        if (!Number.isFinite(expiracao) || tempoRestante <= 0) {
+            encerrar();
             return;
         }
 
-        const temporizador = window.setTimeout(() => {
-            secureLocalStorage.removeItem("token");
-            secureLocalStorage.removeItem("usuario");
-
-            setToken(null);
-            setUsuario(null);
-
-            router.replace("/login?expirado=true");
-        }, tempoRestante);
+        const temporizador = window.setTimeout(encerrar, tempoRestante);
 
         return () => window.clearTimeout(temporizador);
-    }, [token, usuario, carregando, router]);
+    }, [token, usuario, expiraEm, carregando, router]);
 
     const valor = useMemo<IAuthContext>(() => ({
         usuario,

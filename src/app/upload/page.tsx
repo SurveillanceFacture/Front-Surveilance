@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 
 import DefaultLayout from "@/components/layout/DefaultLayout";
@@ -31,6 +31,7 @@ import { useCorrecao } from "@/contexts/CorrecaoContext";
 
 import { documentoCorrecaoService } from "@/services/documentoCorrecaoService";
 import { api } from "@/services/api";
+import { definirMetaEmpresa } from "@/services/empresaService";
 
 const tipologias = [
     "NF-e • Mod 55",
@@ -50,6 +51,45 @@ type GestaoDadosProps = {
 };
 
 type TipoArquivo = "estoque" | "erp" | "catalogo";
+
+// Monta a mensagem de confirmação a partir do resumo que o back devolve em cada upload.
+const resumoEnvio = (
+    tipo: TipoArquivo,
+    nomeArquivo: string,
+    r: any
+): string => {
+    if (!r) return `${nomeArquivo} enviado.`;
+
+    if (tipo === "erp") {
+        const partes = [
+            `${nomeArquivo} enviado`,
+            r.competencia ? `competência ${r.competencia}` : null,
+            typeof r.totalLancamentos === "number" ? `${r.totalLancamentos} lançamentos` : null,
+            r.substituiuArquivoAnterior ? "substituiu o arquivo anterior" : null,
+            r.idsRepetidos ? `${r.idsRepetidos} IDs repetidos` : null,
+        ];
+        return partes.filter(Boolean).join(" • ") + ".";
+    }
+
+    if (tipo === "estoque") {
+        const partes = [
+            `${nomeArquivo} enviado`,
+            typeof r.totalItens === "number" ? `${r.totalItens} itens` : null,
+            typeof r.totalLojas === "number" ? `${r.totalLojas} loja(s)` : null,
+            r.dataReferencia ? `referência ${r.dataReferencia}` : null,
+        ];
+        return partes.filter(Boolean).join(" • ") + ".";
+    }
+
+    const partes = [
+        `${nomeArquivo} enviado`,
+        typeof r.totalProdutos === "number" ? `${r.totalProdutos} produtos` : null,
+        r.semEan ? `${r.semEan} sem EAN` : null,
+        r.produtosSemCusto ? `${r.produtosSemCusto} sem custo` : null,
+        r.eansRepetidos ? `${r.eansRepetidos} EANs repetidos` : null,
+    ];
+    return partes.filter(Boolean).join(" • ") + ".";
+};
 
 const obterTom = (situacao: string): Tom => {
     const s = (situacao || "")
@@ -155,9 +195,9 @@ function UploadAuditor() {
 }
 
 function GestaoDadosGerente({
-    somenteLeitura,
-    somenteMeta = false
-}: GestaoDadosProps) {
+                                somenteLeitura,
+                                somenteMeta = false
+                            }: GestaoDadosProps) {
     return (
         <DefaultLayout>
             <main className={styles.main}>
@@ -177,10 +217,10 @@ function GestaoDadosGerente({
 ========================================================= */
 
 function SecaoGestao({
-    somenteLeitura,
-    somenteMeta = false,
-    ocultarMeta = false
-}: GestaoDadosProps) {
+                         somenteLeitura,
+                         somenteMeta = false,
+                         ocultarMeta = false
+                     }: GestaoDadosProps) {
     const [arquivos, setArquivos] = useState<
         Record<TipoArquivo, File | null>
     >({
@@ -196,16 +236,36 @@ function SecaoGestao({
     const { lojaSelecionada } = useUser();
     const { salvarErp } = useCorrecao();
 
-    async function executar(
-        acao: () => Promise<unknown>,
-        ok: string
+    // Mostra no campo a meta que já está cadastrada na loja (GET /lojas/{id}).
+    useEffect(() => {
+        if (ocultarMeta || !lojaSelecionada) {
+            setMeta("");
+            return;
+        }
+
+        let ativo = true;
+
+        api.get<{ metaMensalNotas: number | null }>(`lojas/${lojaSelecionada.lojaId}`)
+            .then(r => {
+                if (ativo) setMeta(r.data.metaMensalNotas?.toString() ?? "");
+            })
+            .catch(() => {
+                if (ativo) setMeta(lojaSelecionada.metaMensalNotas?.toString() ?? "");
+            });
+
+        return () => { ativo = false; };
+    }, [lojaSelecionada?.lojaId, ocultarMeta]);
+
+    async function executar<T>(
+        acao: () => Promise<T>,
+        ok: string | ((resposta: T) => string)
     ) {
         setEnviando(true);
         setAviso("");
 
         try {
-            await acao();
-            setAviso(ok);
+            const resposta = await acao();
+            setAviso(typeof ok === "function" ? ok(resposta) : ok);
         } catch (e: any) {
             setAviso(
                 e.response?.data?.detail ||
@@ -241,7 +301,7 @@ function SecaoGestao({
 
         void executar(
             () => api.put(url, dados),
-            `${arquivo.name} enviado.`
+            (r) => resumoEnvio(tipo, arquivo.name, r.data)
         );
     }
 
@@ -259,13 +319,7 @@ function SecaoGestao({
         }
 
         void executar(
-            () =>
-                api.put(
-                    `lojas/${lojaSelecionada.lojaId}/meta`,
-                    {
-                        metaMensalNotas: Number(meta)
-                    }
-                ),
+            () => definirMetaEmpresa(lojaSelecionada.lojaId, Number(meta)),
             "Meta salva."
         );
     }
@@ -571,10 +625,11 @@ function SecaoGestao({
                             </button>
                         )}
 
-                        {aviso && <p role="status">{aviso}</p>}
                     </div>
                 </section>
             )}
+
+            {aviso && <p role="status">{aviso}</p>}
 
             <div className={styles.avisoIntegracao}>
                 <FontAwesomeIcon icon={faFileLines} />

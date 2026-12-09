@@ -254,6 +254,8 @@ export function useDivergencias() {
         gravidade !== "Todas" ||
         status !== "Todos";
 
+    const lojaId = lojaSelecionada?.lojaId;
+
     // Busca a listagem paginada e filtrada na API.
     const carregarDivergencias = useCallback(async () => {
         if (carregandoLojas) return;
@@ -272,7 +274,7 @@ export function useDivergencias() {
                     gravidade === "Todas" ? undefined : gravidade,
                 status:
                     status === "Todos" ? undefined : status,
-                lojaId: lojaSelecionada?.lojaId || undefined,
+                lojaId: lojaId || undefined,
             });
 
             // Ignora respostas de requisições anteriores.
@@ -309,7 +311,7 @@ export function useDivergencias() {
         busca,
         gravidade,
         status,
-        lojaSelecionada?.lojaId,
+        lojaId,
     ]);
 
     useEffect(() => {

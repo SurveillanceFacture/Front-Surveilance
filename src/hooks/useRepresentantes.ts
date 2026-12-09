@@ -1,74 +1,63 @@
 "use client";
 import { useEffect, useState } from "react";
 import { listarRepresentantes } from "@/services/representanteService";
-import { listarEmpresas } from "@/services/empresaService";
 import type { IRepresentanteTabela } from "@/interfaces/IRepresentante";
+
+const MENSAGEM_ERRO = "Não foi possível carregar os representantes.";
+
+async function buscarRepresentantes(): Promise<IRepresentanteTabela[]> {
+    const usuarios = await listarRepresentantes();
+
+    return usuarios
+        .filter(u => u.tipoUsuarioId === 2 || u.tipoUsuarioId === 3)
+        .map(u => ({
+            usuarioId: u.usuarioId,
+            nome: u.nomeUsuario,
+            email: u.email,
+            empresa: u.lojas?.map(l => l.razaoSocial).join(", ") || "Não vinculado",
+            tipo: u.tipoUsuario,
+            tipoUsuarioId: u.tipoUsuarioId,
+            ativo: u.status
+        }));
+}
 
 export function useRepresentantes() {
     const [representantes, setRepresentantes] = useState<IRepresentanteTabela[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
 
-    async function carregarRepresentantes() {
+    useEffect(() => {
+        let ativo = true;
+
+        buscarRepresentantes()
+            .then(dados => {
+                if (ativo) setRepresentantes(dados);
+            })
+            .catch(error => {
+                console.error("Erro ao carregar representantes:", error);
+                if (ativo) setErro(MENSAGEM_ERRO);
+            })
+            .finally(() => {
+                if (ativo) setCarregando(false);
+            });
+
+        return () => {
+            ativo = false;
+        };
+    }, []);
+
+    async function atualizarRepresentantes() {
         try {
             setCarregando(true);
             setErro(null);
-
-            const [respostaUsuarios, respostaEmpresas] = await Promise.all([
-                listarRepresentantes(),
-                listarEmpresas()
-            ]);
-
-            const usuarios = respostaUsuarios.itens;
-            const empresas = respostaEmpresas.itens;
-
-
-            const dadosTabela = usuarios
-                .filter(usuario =>
-                    usuario.tipoUsuarioId === 2 ||
-                    usuario.tipoUsuarioId === 3
-                )
-                .map(usuario => {
-                    const vinculos = empresas.filter(empresa =>
-                        usuario.tipoUsuarioId === 2
-                            ? empresa.auditor?.usuarioId === usuario.usuarioId
-                            : empresa.gerente?.usuarioId === usuario.usuarioId
-                    );
-
-                    return {
-                        usuarioId: usuario.usuarioId,
-                        nome: usuario.nomeUsuario,
-                        email: usuario.email,
-                        empresa: vinculos.length > 0
-                            ? vinculos.map(empresa => empresa.razaoSocial).join(", ")
-                            : "Não vinculado",
-                        tipo: usuario.tipoUsuario,
-                        tipoUsuarioId: usuario.tipoUsuarioId,
-                        ativo: usuario.status
-                    };
-                });
-
-            setRepresentantes(dadosTabela);
-
-
-            setRepresentantes(dadosTabela);
-
+            setRepresentantes(await buscarRepresentantes());
         } catch (error) {
             console.error("Erro ao carregar representantes:", error);
-            setErro("Não foi possível carregar os representantes.");
+            setErro(MENSAGEM_ERRO);
         } finally {
             setCarregando(false);
         }
     }
 
-    useEffect(() => {
-        carregarRepresentantes();
-    }, []);
-
-    return {
-        representantes,
-        carregando,
-        erro,
-        atualizarRepresentantes: carregarRepresentantes
-    };
+    return { representantes, carregando, erro, atualizarRepresentantes };
 }

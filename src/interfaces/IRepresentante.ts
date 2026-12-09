@@ -7,6 +7,7 @@ export interface IRepresentante {
     status: boolean;
     dataCriacao: string;
     ultimoAcesso: string | null;
+    lojas?: { lojaId: string | number; razaoSocial: string; cnpj: string }[];
 }
 
 export interface IRepresentantesResponse {

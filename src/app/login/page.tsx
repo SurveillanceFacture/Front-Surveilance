@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import Image from "next/image";
+import Link from "next/link";
 import styles from "./login.module.css";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -114,6 +115,10 @@ const Login = () => {
                                 Lembrar deste dispositivo por 30 dias
                             </label>
                         </div>
+
+                        <Link href="/recuperar-senha" style={{ color: "inherit", fontSize: "0.85rem" }}>
+                            Esqueci minha senha
+                        </Link>
 
                         {erro && (
                             <p role="alert">{erro}</p>

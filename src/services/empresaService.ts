@@ -1,12 +1,11 @@
 
-import { api } from "./api";
+import { api, buscarTodasAsPaginas } from "./api";
 import type { IEmpresa, IEmpresasResponse } from "@/interfaces/IEmpresa";
 import type { EmpresaRequest } from "@/types/empresa";
 
 export async function listarEmpresas(): Promise<IEmpresasResponse> {
     try {
-        const resposta = await api.get<IEmpresasResponse>("lojas");
-        return resposta.data;
+        return await buscarTodasAsPaginas<IEmpresa>("lojas");
     }
     catch (error) {
         throw error
@@ -49,4 +48,23 @@ export async function reativarEmpresa(id: string) {
     catch (error) {
         throw error
     }
+}
+
+export interface IUsuarioResumo {
+    usuarioId: string;
+    nome: string;
+}
+
+/** GET /api/lojas/gerentes-disponiveis — gerentes sem loja (mais o da própria loja, se informada). */
+export async function listarGerentesDisponiveis(lojaId?: string): Promise<IUsuarioResumo[]> {
+    const resposta = await api.get<IUsuarioResumo[]>("lojas/gerentes-disponiveis", {
+        params: { lojaId: lojaId || undefined },
+    });
+    return resposta.data;
+}
+
+/** PUT /api/lojas/{id}/meta — meta mensal de notas (Auditor ou Gerente). */
+export async function definirMetaEmpresa(id: string, metaMensalNotas: number | null): Promise<IEmpresa> {
+    const resposta = await api.put<IEmpresa>(`lojas/${id}/meta`, { metaMensalNotas });
+    return resposta.data;
 }
