@@ -715,3 +715,19 @@
         white-space: normal;
     }
 }
+.dx-btn-iniciar-analise,
+.dx-btn-copiar-chave {
+    background-color: #0C3B2E;
+    color: #fff;
+    border: 1px solid #0C3B2E;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.dx-btn-iniciar-analise:hover,
+.dx-btn-copiar-chave:hover {
+    background-color: #082C22;
+    border-color: #082C22;
+    color: #fff;
+}

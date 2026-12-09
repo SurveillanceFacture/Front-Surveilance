@@ -48,15 +48,18 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
     const administrador = perfil === "administrador";
     const auditor = perfil === "auditor";
 
+    // Exibe somente lojas ativas.
+    const lojasAtivas = lojas.filter((loja) => loja.status === true);
+
     const podeSelecionarGeral =
-        (administrador || auditor) && lojas.length > 1;
+        (administrador || auditor) && lojasAtivas.length > 1;
 
     const nomeLojaSelecionada =
         lojaSelecionada?.razaoSocial ??
         (podeSelecionarGeral
             ? "Geral"
-            : lojas.length === 1
-                ? lojas[0].razaoSocial
+            : lojasAtivas.length === 1
+                ? lojasAtivas[0].razaoSocial
                 : "Selecionar loja");
 
     return (
@@ -99,15 +102,15 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
 
                         {!carregandoLojas &&
                             !erroLojas &&
-                            lojas.length === 0 && (
+                            lojasAtivas.length === 0 && (
                                 <li className="px-3 py-2">
-                                    Nenhuma loja disponível.
+                                    Nenhuma loja ativa disponível.
                                 </li>
                             )}
 
                         {!carregandoLojas &&
                             !erroLojas &&
-                            lojas.map((loja) => (
+                            lojasAtivas.map((loja) => (
                                 <SidebarItem
                                     key={loja.lojaId}
                                     label={loja.razaoSocial}
@@ -173,6 +176,7 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
                     onClick={onAbrirConta}
                     icon={faIdBadge}
                 />
+
                 <SidebarItem
                     label="Sair"
                     icon={faRightFromBracket}

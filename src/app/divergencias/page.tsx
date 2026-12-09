@@ -674,7 +674,7 @@ export default function DivergenciasXml() {
                                                 <div className="col-12">
                                                     <button
                                                         type="button"
-                                                        className="btn dx-btn-secundario w-100"
+                                                       className="btn dx-btn-iniciar-analise w-100"
                                                         onClick={iniciarAnalise}
                                                         disabled={processandoAcao}
                                                     >
@@ -722,7 +722,7 @@ export default function DivergenciasXml() {
                                         <div className="col-12">
                                             <button
                                                 type="button"
-                                                className="btn dx-btn-secundario w-100"
+                                                className="btn dx-btn-copiar-chave w-100"
                                                 onClick={copiarChave}
                                             >
                                                 {copiado
