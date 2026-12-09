@@ -4,7 +4,7 @@
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
 import FiltroGravidade from "@/components/filtroGravidade";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useUser } from "@/contexts/UserContext";
 
@@ -37,7 +37,9 @@ import type {
 
 import "./DivergenciasXml.css";
 
-const POR_PAGINA = 6;
+const POR_PAGINA_MIN = 6;
+const POR_PAGINA_MAX = 30;
+const ALTURA_LINHA_PADRAO = 77;
 
 type CampoOrdenacao = "gravidade" | "tipo" | "chave" | "item" | "impacto";
 type DirecaoOrdenacao = "asc" | "desc";
@@ -83,7 +85,6 @@ export default function DivergenciasXml() {
         resumo,
         carregandoDetalhe,
         processandoAcao,
-        erro,
         erroDetalhe,
         erroAcao,
         busca,
@@ -99,6 +100,8 @@ export default function DivergenciasXml() {
         observacao,
         copiado,
         setPagina,
+        porPagina,
+        setPorPagina,
         setSelecionadoId,
         setFiltrosAbertos,
         setObservacao,
@@ -205,12 +208,78 @@ export default function DivergenciasXml() {
     const inicio =
         totalRegistros === 0
             ? 0
-            : (paginaAtual - 1) * POR_PAGINA + 1;
+            : (paginaAtual - 1) * porPagina + 1;
 
     const fim =
         totalRegistros === 0
             ? 0
             : inicio + visiveis.length - 1;
+
+    // Ajusta o nº de linhas por página para a tabela ficar da altura do painel
+    // de detalhes. Mede só uma vez por montagem (e no resize), para não
+    // refazer a consulta a cada seleção, já que a altura do painel varia.
+    const painelRef = useRef<HTMLElement>(null);
+    const tabelaCardRef = useRef<HTMLDivElement>(null);
+    const jaMediu = useRef(false);
+    const porPaginaRef = useRef(porPagina);
+
+    // Mantém o ref em dia sem escrever nele durante o render.
+    useEffect(() => {
+        porPaginaRef.current = porPagina;
+    }, [porPagina]);
+
+    useEffect(() => {
+        // Retorna true quando conseguiu medir (a tela não estava em "carregando").
+        const medir = (): boolean => {
+            const painel = painelRef.current;
+            const card = tabelaCardRef.current;
+            if (!painel || !card) return false;
+
+            // Abaixo de xl as colunas empilham: volta ao tamanho mínimo.
+            if (!window.matchMedia("(min-width: 1200px)").matches) {
+                if (porPaginaRef.current !== POR_PAGINA_MIN) {
+                    setPagina(1);
+                    setPorPagina(POR_PAGINA_MIN);
+                }
+                return true;
+            }
+
+            const cabecalho = card.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+            const rodape = card.querySelector(".dx-rodape")?.getBoundingClientRect().height ?? 0;
+            const linha =
+                card.querySelector("tbody tr:not(:has(.dx-vazio))")?.getBoundingClientRect().height ||
+                ALTURA_LINHA_PADRAO;
+
+            const disponivel = painel.getBoundingClientRect().height - cabecalho - rodape;
+            const linhas = Math.floor(disponivel / linha);
+            const novo = Math.min(POR_PAGINA_MAX, Math.max(POR_PAGINA_MIN, linhas));
+
+            if (porPaginaRef.current !== novo) {
+                setPagina(1);
+                setPorPagina(novo);
+            }
+
+            return true;
+        };
+
+        // Só mede quando o painel já tem o detalhe carregado.
+        if (!jaMediu.current && selecionado && detalhe && !carregandoDetalhe) {
+            jaMediu.current = medir();
+        }
+
+        let timer: ReturnType<typeof setTimeout>;
+        const aoRedimensionar = () => {
+            clearTimeout(timer);
+            timer = setTimeout(medir, 250);
+        };
+
+        window.addEventListener("resize", aoRedimensionar);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener("resize", aoRedimensionar);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selecionado, detalhe, carregandoDetalhe, carregando, carregandoLojas]);
 
     if (carregandoLojas || carregando) {
         return (
@@ -355,10 +424,10 @@ export default function DivergenciasXml() {
                 )}
 
                 {/* Conteúdo principal */}
-                <div className="row g-4 align-items-start">
+                <div className="row g-4 align-items-stretch">
                     {/* Tabela */}
                     <div className="col-12 col-xl-8">
-                        <div className="dx-tabela-card">
+                        <div className="dx-tabela-card" ref={tabelaCardRef}>
                             <div className="table-responsive">
                                 <table className="dx-tabela">
                                     <thead>
@@ -546,7 +615,7 @@ export default function DivergenciasXml() {
 
                     {/* Painel de detalhes */}
                     <div className="col-12 col-xl-4">
-                        <aside className="dx-detalhe">
+                        <aside className="dx-detalhe" ref={painelRef}>
                             {carregandoDetalhe ? (
                                 <div className="dx-vazio">
                                     <p className="mb-0">

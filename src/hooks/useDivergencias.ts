@@ -16,7 +16,8 @@ import type {
     StatusDivergencia,
 } from "@/types/divergencias";
 
-const POR_PAGINA = 6;
+// Tamanho inicial; a tela ajusta esse valor conforme a altura do painel de detalhes.
+const POR_PAGINA_PADRAO = 6;
 
 const ORDEM_GRAVIDADE: Record<string, number> = {
     Critica: 1,
@@ -214,6 +215,7 @@ export function useDivergencias() {
 
     // Paginação.
     const [pagina, setPagina] = useState(1);
+    const [porPagina, setPorPagina] = useState(POR_PAGINA_PADRAO);
 
     // Seleção feita pelo usuário; o item efetivamente selecionado é derivado da página atual.
     const [selecionadoManual, setSelecionadoId] =
@@ -247,6 +249,7 @@ export function useDivergencias() {
 
     const chaveLista = JSON.stringify([
         pagina,
+        porPagina,
         busca.trim(),
         gravidade,
         status,
@@ -271,7 +274,7 @@ export function useDivergencias() {
             try {
                 const resposta = await divergenciasService.listar({
                     pagina,
-                    tamanho: POR_PAGINA,
+                    tamanho: porPagina,
                     busca: busca.trim() || undefined,
                     gravidade:
                         gravidade === "Todas" ? undefined : gravidade,
@@ -622,6 +625,8 @@ export function useDivergencias() {
         copiado,
 
         setPagina,
+        porPagina,
+        setPorPagina,
         setSelecionadoId,
         setFiltrosAbertos,
         setObservacao,
