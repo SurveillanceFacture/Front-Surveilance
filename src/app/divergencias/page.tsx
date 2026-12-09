@@ -3,9 +3,17 @@
 
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import { useMemo, useState } from "react";
+
 import { useUser } from "@/contexts/UserContext";
 
-import { faBuilding } from "@fortawesome/free-solid-svg-icons";
+import {
+    faBuilding,
+    faAnglesLeft,
+    faAngleLeft,
+    faAngleRight,
+    faAnglesRight,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import {
@@ -30,11 +38,38 @@ import "./DivergenciasXml.css";
 
 const POR_PAGINA = 6;
 
+type CampoOrdenacao = "gravidade" | "tipo" | "chave" | "item" | "impacto";
+type DirecaoOrdenacao = "asc" | "desc";
+
+const ORDEM_GRAVIDADE: Record<GravidadeDivergencia, number> = {
+    Critica: 1,
+    Alta: 2,
+    Media: 3,
+    Baixa: 4,
+};
+
 export default function DivergenciasXml() {
     const { user } = useUser();
 
     const perfil = (user?.role ?? "").trim().toLowerCase();
     const isAdministrador = perfil === "administrador";
+
+    const [campoOrdenacao, setCampoOrdenacao] =
+        useState<CampoOrdenacao>("gravidade");
+    const [direcaoOrdenacao, setDirecaoOrdenacao] =
+        useState<DirecaoOrdenacao>("asc");
+
+    const alternarOrdenacao = (campo: CampoOrdenacao) => {
+        if (campoOrdenacao === campo) {
+            setDirecaoOrdenacao((atual) =>
+                atual === "asc" ? "desc" : "asc"
+            );
+            return;
+        }
+
+        setCampoOrdenacao(campo);
+        setDirecaoOrdenacao("asc");
+    };
 
     const {
         carregandoLojas,
@@ -77,6 +112,94 @@ export default function DivergenciasXml() {
         copiarChave,
         recarregarDetalhe,
     } = useDivergencias();
+
+    const visiveisOrdenados = useMemo(() => {
+        const itens = [...visiveis];
+
+        itens.sort((a, b) => {
+            let comparacao = 0;
+
+            switch (campoOrdenacao) {
+                case "gravidade":
+                    comparacao =
+                        ORDEM_GRAVIDADE[a.gravidade] -
+                        ORDEM_GRAVIDADE[b.gravidade];
+                    break;
+
+                case "tipo": {
+                    const tipoA = `${a.tipo ?? ""} ${a.campo ?? ""}`;
+                    const tipoB = `${b.tipo ?? ""} ${b.campo ?? ""}`;
+                    comparacao = tipoA.localeCompare(tipoB, "pt-BR");
+                    break;
+                }
+
+                case "chave":
+                    comparacao = (a.chaveAcesso ?? "").localeCompare(
+                        b.chaveAcesso ?? "",
+                        "pt-BR"
+                    );
+                    break;
+
+                case "item":
+                    comparacao = (a.numeroItem ?? 0) - (b.numeroItem ?? 0);
+                    break;
+
+                case "impacto": {
+                    const valorA = a.impactoFinanceiro;
+                    const valorB = b.impactoFinanceiro;
+
+                    // Valores não informados permanecem no final em ambas as direções.
+                    if (valorA == null && valorB == null) return 0;
+                    if (valorA == null) return 1;
+                    if (valorB == null) return -1;
+
+                    comparacao = valorA - valorB;
+                    break;
+                }
+            }
+
+            return direcaoOrdenacao === "asc"
+                ? comparacao
+                : -comparacao;
+        });
+
+        return itens;
+    }, [visiveis, campoOrdenacao, direcaoOrdenacao]);
+
+    const renderizarCabecalho = (
+        titulo: string,
+        campo: CampoOrdenacao
+    ) => {
+        const ativo = campoOrdenacao === campo;
+        const icone = !ativo
+            ? "↕"
+            : direcaoOrdenacao === "asc"
+                ? "↑"
+                : "↓";
+
+        return (
+            <th
+                aria-sort={
+                    ativo
+                        ? direcaoOrdenacao === "asc"
+                            ? "ascending"
+                            : "descending"
+                        : "none"
+                }
+            >
+                <button
+                    type="button"
+                    className={`dx-ordenacao-btn ${ativo ? "ativo" : ""}`}
+                    onClick={() => alternarOrdenacao(campo)}
+                >
+                    <span>{titulo}</span>
+                    <span className="dx-ordenacao-icone" aria-hidden="true">
+                        {icone}
+                    </span>
+                </button>
+            </th>
+        );
+    };
 
     const inicio =
         totalRegistros === 0
@@ -260,11 +383,11 @@ export default function DivergenciasXml() {
                                 <table className="dx-tabela">
                                     <thead>
                                         <tr>
-                                            <th>Gravidade</th>
-                                            <th>Tipo · Campo</th>
-                                            <th>Chave</th>
-                                            <th>Item</th>
-                                            <th>Impacto financeiro</th>
+                                            {renderizarCabecalho("Gravidade", "gravidade")}
+                                            {renderizarCabecalho("Tipo · Campo", "tipo")}
+                                            {renderizarCabecalho("Chave", "chave")}
+                                            {renderizarCabecalho("Item", "item")}
+                                            {renderizarCabecalho("Impacto financeiro", "impacto")}
                                         </tr>
                                     </thead>
 
@@ -293,7 +416,7 @@ export default function DivergenciasXml() {
                                             </tr>
                                         )}
 
-                                        {visiveis.map((item) => (
+                                        {visiveisOrdenados.map((item) => (
                                             <tr
                                                 key={item.divergenciaId}
                                                 className={
@@ -374,22 +497,22 @@ export default function DivergenciasXml() {
                                 <div className="dx-paginacao d-flex align-items-center gap-1">
                                     <button
                                         type="button"
-                                        className="dx-pag-btn"
+                                        className="dx-pag-btn dx-pag-seta"
                                         disabled={paginaAtual === 1}
                                         onClick={() => setPagina(1)}
                                         aria-label="Primeira página"
                                     >
-                                        <i className="bi bi-chevron-double-left"></i>
+                                        <FontAwesomeIcon icon={faAnglesLeft} />
                                     </button>
 
                                     <button
                                         type="button"
-                                        className="dx-pag-btn"
+                                        className="dx-pag-btn dx-pag-seta"
                                         disabled={paginaAtual === 1}
                                         onClick={() => setPagina(paginaAtual - 1)}
                                         aria-label="Página anterior"
                                     >
-                                        <i className="bi bi-chevron-left"></i>
+                                        <FontAwesomeIcon icon={faAngleLeft} />
                                     </button>
 
                                     {montarPaginas(
@@ -419,22 +542,22 @@ export default function DivergenciasXml() {
 
                                     <button
                                         type="button"
-                                        className="dx-pag-btn"
+                                        className="dx-pag-btn dx-pag-seta"
                                         disabled={paginaAtual === totalPaginas}
                                         onClick={() => setPagina(paginaAtual + 1)}
                                         aria-label="Próxima página"
                                     >
-                                        <i className="bi bi-chevron-right"></i>
+                                        <FontAwesomeIcon icon={faAngleRight} />
                                     </button>
 
                                     <button
                                         type="button"
-                                        className="dx-pag-btn"
+                                        className="dx-pag-btn dx-pag-seta"
                                         disabled={paginaAtual === totalPaginas}
                                         onClick={() => setPagina(totalPaginas)}
                                         aria-label="Última página"
                                     >
-                                        <i className="bi bi-chevron-double-right"></i>
+                                        <FontAwesomeIcon icon={faAnglesRight} />
                                     </button>
                                 </div>
                             </div>

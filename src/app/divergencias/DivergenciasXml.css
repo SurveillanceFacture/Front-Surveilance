@@ -731,3 +731,74 @@
     border-color: #082C22;
     color: #fff;
 }
+
+
+/* Ordenação das colunas da tabela */
+.dx-tabela thead th {
+    vertical-align: middle;
+}
+
+.dx-ordenacao-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.dx-ordenacao-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.75;
+    transition: opacity 0.2s ease;
+}
+
+.dx-ordenacao-btn:hover,
+.dx-ordenacao-btn.ativo {
+    color: #EDC06D;
+}
+
+.dx-ordenacao-btn:hover .dx-ordenacao-icone,
+.dx-ordenacao-btn.ativo .dx-ordenacao-icone {
+    opacity: 1;
+}
+
+.dx-ordenacao-btn:focus-visible {
+    outline: 2px solid #EDC06D;
+    outline-offset: 4px;
+    border-radius: 3px;
+}
+
+
+/* Ícones Font Awesome da paginação */
+.dx-pag-seta {
+    color: #0C3B2E;
+    font-size: 0.85rem;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.dx-pag-seta:hover:not(:disabled) {
+    color: #000000;
+    background-color: #0C3B2E;
+}
+
+.dx-pag-seta:disabled {
+    color: #b5b5b5;
+    opacity: 0.5;
+}
