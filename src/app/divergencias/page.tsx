@@ -3,6 +3,7 @@
 
 import DefaultLayout from "@/components/layout/DefaultLayout";
 import IdentificacaoLoja from "@/components/layout/IdentificacaoLoja";
+import FiltroGravidade from "@/components/filtroGravidade";
 import { useMemo, useState } from "react";
 
 import { useUser } from "@/contexts/UserContext";
@@ -309,32 +310,11 @@ export default function DivergenciasXml() {
                         )}
                     </div>
 
-                    <div className="dx-select-wrap">
-                        <label htmlFor="dx-gravidade">
-                            Gravidade:
-                        </label>
-
-                        <select
-                            id="dx-gravidade"
-                            className="form-select"
-                            value={gravidade}
-                            onChange={(e) =>
-                                alterarGravidade(
-                                    e.target.value as
-                                        | "Todas"
-                                        | GravidadeDivergencia
-                                )
-                            }
-                        >
-                            {opcoesGravidade.map((op) => (
-                                <option key={op} value={op}>
-                                    {op === "Todas"
-                                        ? "Todas"
-                                        : nomeGravidade(op)}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                    <FiltroGravidade
+                        valor={gravidade}
+                        opcoes={opcoesGravidade}
+                        onChange={alterarGravidade}
+                    />
 
                     <button
                         type="button"
@@ -382,55 +362,55 @@ export default function DivergenciasXml() {
                             <div className="table-responsive">
                                 <table className="dx-tabela">
                                     <thead>
-                                        <tr>
-                                            {renderizarCabecalho("Gravidade", "gravidade")}
-                                            {renderizarCabecalho("Tipo · Campo", "tipo")}
-                                            {renderizarCabecalho("Chave", "chave")}
-                                            {renderizarCabecalho("Item", "item")}
-                                            {renderizarCabecalho("Impacto financeiro", "impacto")}
-                                        </tr>
+                                    <tr>
+                                        {renderizarCabecalho("Gravidade", "gravidade")}
+                                        {renderizarCabecalho("Tipo · Campo", "tipo")}
+                                        {renderizarCabecalho("Chave", "chave")}
+                                        {renderizarCabecalho("Item", "item")}
+                                        {renderizarCabecalho("Impacto financeiro", "impacto")}
+                                    </tr>
                                     </thead>
 
                                     <tbody>
-                                        {visiveis.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5}>
-                                                    <div className="dx-vazio">
-                                                        <i className="bi bi-inbox"></i>
+                                    {visiveis.length === 0 && (
+                                        <tr>
+                                            <td colSpan={5}>
+                                                <div className="dx-vazio">
+                                                    <i className="bi bi-inbox"></i>
 
-                                                        <p className="mb-2">
-                                                            Nenhuma divergência encontrada.
-                                                        </p>
+                                                    <p className="mb-2">
+                                                        Nenhuma divergência encontrada.
+                                                    </p>
 
-                                                        {filtrosAtivos && (
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-sm dx-btn-secundario"
-                                                                onClick={limparFiltros}
-                                                            >
-                                                                Limpar filtros
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        )}
+                                                    {filtrosAtivos && (
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-sm dx-btn-secundario"
+                                                            onClick={limparFiltros}
+                                                        >
+                                                            Limpar filtros
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
 
-                                        {visiveisOrdenados.map((item) => (
-                                            <tr
-                                                key={item.divergenciaId}
-                                                className={
-                                                    selecionadoId === item.divergenciaId
-                                                        ? "selecionada"
-                                                        : ""
-                                                }
-                                                onClick={() =>
-                                                    setSelecionadoId(
-                                                        item.divergenciaId
-                                                    )
-                                                }
-                                            >
-                                                <td>
+                                    {visiveisOrdenados.map((item) => (
+                                        <tr
+                                            key={item.divergenciaId}
+                                            className={
+                                                selecionadoId === item.divergenciaId
+                                                    ? "selecionada"
+                                                    : ""
+                                            }
+                                            onClick={() =>
+                                                setSelecionadoId(
+                                                    item.divergenciaId
+                                                )
+                                            }
+                                        >
+                                            <td>
                                                     <span
                                                         className={`dx-gravidade dx-gravidade-${classeGravidade(
                                                             item.gravidade
@@ -439,49 +419,49 @@ export default function DivergenciasXml() {
                                                         <span className="dx-ponto"></span>
                                                         {nomeGravidade(item.gravidade)}
                                                     </span>
-                                                </td>
+                                            </td>
 
-                                                <td>
-                                                    <div className="dx-fornecedor">
-                                                        {nomeTipoDivergencia(
-                                                            item.tipo ?? ""
-                                                        )}
-                                                    </div>
+                                            <td>
+                                                <div className="dx-fornecedor">
+                                                    {nomeTipoDivergencia(
+                                                        item.tipo ?? ""
+                                                    )}
+                                                </div>
 
-                                                    <div className="dx-nf">
-                                                        {item.campo ?? "Campo não informado"}
-                                                    </div>
-                                                </td>
+                                                <div className="dx-nf">
+                                                    {item.campo ?? "Campo não informado"}
+                                                </div>
+                                            </td>
 
-                                                <td className="dx-mono">
-                                                    {item.chaveAcesso
-                                                        ? chaveCurta(item.chaveAcesso)
-                                                        : "—"}
-                                                </td>
+                                            <td className="dx-mono">
+                                                {item.chaveAcesso
+                                                    ? chaveCurta(item.chaveAcesso)
+                                                    : "—"}
+                                            </td>
 
-                                                <td className="dx-mono">
-                                                    {item.numeroItem ?? "—"}
-                                                </td>
+                                            <td className="dx-mono">
+                                                {item.numeroItem ?? "—"}
+                                            </td>
 
-                                                <td className="dx-mono">
-                                                    <div className="dx-impacto-valor">
-                                                        {item.impactoFinanceiro == null
-                                                            ? "Não informado"
-                                                            : moeda(item.impactoFinanceiro)}
-                                                    </div>
+                                            <td className="dx-mono">
+                                                <div className="dx-impacto-valor">
+                                                    {item.impactoFinanceiro == null
+                                                        ? "Não informado"
+                                                        : moeda(item.impactoFinanceiro)}
+                                                </div>
 
-                                                    {item.impactoUnidades != null &&
-                                                        item.impactoUnidades !== 0 && (
-                                                            <small className="dx-impacto-unidades">
-                                                                {item.impactoUnidades.toLocaleString(
-                                                                    "pt-BR"
-                                                                )}{" "}
-                                                                unidades
-                                                            </small>
-                                                        )}
-                                                </td>
-                                            </tr>
-                                        ))}
+                                                {item.impactoUnidades != null &&
+                                                    item.impactoUnidades !== 0 && (
+                                                        <small className="dx-impacto-unidades">
+                                                            {item.impactoUnidades.toLocaleString(
+                                                                "pt-BR"
+                                                            )}{" "}
+                                                            unidades
+                                                        </small>
+                                                    )}
+                                            </td>
+                                        </tr>
+                                    ))}
                                     </tbody>
                                 </table>
                             </div>
@@ -674,8 +654,8 @@ export default function DivergenciasXml() {
                                             {detalhe.impactoUnidades == null
                                                 ? "Não informado"
                                                 : `${detalhe.impactoUnidades.toLocaleString(
-                                                      "pt-BR"
-                                                  )} unidades`}
+                                                    "pt-BR"
+                                                )} unidades`}
                                         </strong>
                                     </div>
 
@@ -714,8 +694,8 @@ export default function DivergenciasXml() {
                                         <strong>
                                             {detalhe.dataDeteccao
                                                 ? new Date(
-                                                      detalhe.dataDeteccao
-                                                  ).toLocaleDateString("pt-BR")
+                                                    detalhe.dataDeteccao
+                                                ).toLocaleDateString("pt-BR")
                                                 : "—"}
                                         </strong>
                                     </div>
@@ -797,7 +777,7 @@ export default function DivergenciasXml() {
                                                 <div className="col-12">
                                                     <button
                                                         type="button"
-                                                       className="btn dx-btn-iniciar-analise w-100"
+                                                        className="btn dx-btn-iniciar-analise w-100"
                                                         onClick={iniciarAnalise}
                                                         disabled={processandoAcao}
                                                     >
