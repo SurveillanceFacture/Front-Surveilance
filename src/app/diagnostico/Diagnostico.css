@@ -226,3 +226,42 @@
     background-color: #e5e7eb;
     color: #4b5563;
 }
+
+/* Paginação da lista de diagnósticos */
+.dg-paginacao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-top: 0.5rem;
+}
+
+.dg-pag-btn {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #0c3b2e;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.dg-pag-btn:hover:not(:disabled) {
+    background-color: #082c22;
+}
+
+
+.dg-pag-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.dg-pag-texto {
+    font-size: 0.85rem;
+    color: #0c3b2e;
+    font-weight: 600;
+}

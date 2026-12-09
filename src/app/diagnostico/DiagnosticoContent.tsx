@@ -9,6 +9,8 @@ import {
     faShieldHalved,
     faArrowLeft,
     faFileInvoice,
+    faAngleLeft,
+    faAngleRight,
 } from "@fortawesome/free-solid-svg-icons";
 
 import DefaultLayout from "@/components/layout/DefaultLayout";
@@ -116,8 +118,8 @@ function obterBadge(gravidade: string) {
 }
 
 function DetalhesDiagnostico({
-    diagnostico,
-}: {
+                                 diagnostico,
+                             }: {
     diagnostico: DiagnosticoType;
 }) {
     return (
@@ -386,6 +388,10 @@ export default function Diagnostico() {
     const {
         diagnostico,
         diagnosticos,
+        totalDiagnosticos,
+        paginaDiagnosticos,
+        totalPaginasDiagnosticos,
+        irParaPaginaDiagnosticos,
         carregando,
         erro,
         buscarDiagnostico,
@@ -393,12 +399,25 @@ export default function Diagnostico() {
         limparDiagnostico,
     } = useDiagnostico();
 
-    const [diagnosticoSelecionado, setDiagnosticoSelecionado] =
-        useState<DiagnosticoType | null>(null);
+    // Guarda só o ID e deriva o diagnóstico da lista atual, assim a seleção
+    // some sozinha quando a lista é recarregada e reflete correções confirmadas.
+    const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
+
+    // Trocar entre "lista" e "comparação específica" limpa a seleção.
+    // (Ajuste durante o render, sem setState dentro de effect.)
+    const modoAtual = temComparacaoId ? comparacaoId : 0;
+    const [modoAnterior, setModoAnterior] = useState(modoAtual);
+
+    if (modoAnterior !== modoAtual) {
+        setModoAnterior(modoAtual);
+        setSelecionadoId(null);
+    }
+
+    const diagnosticoSelecionado =
+        diagnosticos.find((item) => item.comparacaoId === selecionadoId) ??
+        null;
 
     useEffect(() => {
-        setDiagnosticoSelecionado(null);
-
         if (temComparacaoId) {
             buscarDiagnostico(comparacaoId).catch(() => {
                 // O erro já é tratado pelo hook.
@@ -425,7 +444,7 @@ export default function Diagnostico() {
         : diagnosticoSelecionado;
 
     function voltarParaLista() {
-        setDiagnosticoSelecionado(null);
+        setSelecionadoId(null);
     }
 
     return (
@@ -520,8 +539,8 @@ export default function Diagnostico() {
                                 </h2>
 
                                 <p className="dg-resumo mb-0">
-                                    {diagnosticos.length} diagnóstico(s)
-                                    encontrado(s).
+                                    {totalDiagnosticos} diagnóstico(s)
+                                    pendente(s) encontrado(s).
                                 </p>
                             </div>
                         </div>
@@ -589,7 +608,7 @@ export default function Diagnostico() {
                                             type="button"
                                             className="btn btn-outline-primary mt-3"
                                             onClick={() =>
-                                                setDiagnosticoSelecionado(item)
+                                                setSelecionadoId(item.comparacaoId)
                                             }
                                             style={{
                                                 backgroundColor: "#0C3B2E",
@@ -601,10 +620,53 @@ export default function Diagnostico() {
                                         </button>
                                     </article>
                                 ))}
+
+                                {totalPaginasDiagnosticos > 1 && (
+                                    <nav
+                                        className="dg-paginacao"
+                                        aria-label="Paginação dos diagnósticos"
+                                    >
+                                        <button
+                                            type="button"
+                                            className="dg-pag-btn"
+                                            disabled={paginaDiagnosticos <= 1}
+                                            onClick={() =>
+                                                irParaPaginaDiagnosticos(
+                                                    paginaDiagnosticos - 1
+                                                ).catch(() => {})
+                                            }
+                                            aria-label="Página anterior"
+                                        >
+                                            <FontAwesomeIcon icon={faAngleLeft} />
+                                        </button>
+
+                                        <span className="dg-pag-texto">
+                                            Página {paginaDiagnosticos} de{" "}
+                                            {totalPaginasDiagnosticos}
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            className="dg-pag-btn"
+                                            disabled={
+                                                paginaDiagnosticos >=
+                                                totalPaginasDiagnosticos
+                                            }
+                                            onClick={() =>
+                                                irParaPaginaDiagnosticos(
+                                                    paginaDiagnosticos + 1
+                                                ).catch(() => {})
+                                            }
+                                            aria-label="Próxima página"
+                                        >
+                                            <FontAwesomeIcon icon={faAngleRight} />
+                                        </button>
+                                    </nav>
+                                )}
                             </div>
                         ) : (
                             <p className="dg-resumo mb-0">
-                                Nenhum diagnóstico encontrado para esta loja.
+                                Nenhum diagnóstico pendente para esta loja.
                             </p>
                         )}
                     </div>

@@ -5,6 +5,8 @@ import { useUser } from "@/contexts/UserContext";
 import { diagnosticoService } from "@/services/diagnosticoService";
 import { divergenciasService } from "@/services/divergenciasService";
 
+import type { StatusDivergencia } from "@/types/diagnostico";
+
 import type {
     Diagnostico,
     PropostaCorrecaoRequest,
@@ -14,6 +16,17 @@ import type {
     ConfirmarCorrecoesRequest,
     ConfirmacaoCorrecaoResponse,
 } from "@/interfaces/IDiagnostico";
+
+// Quantos diagnósticos são carregados (e exibidos) por página.
+export const DIAGNOSTICOS_POR_PAGINA = 10;
+
+// Só divergências ainda em aberto geram diagnóstico na lista.
+// Resolvida e Justificada ficam de fora.
+const STATUS_PENDENTES: StatusDivergencia[] = [
+    "Aberta",
+    "EmAnalise",
+    "CorrecaoGerada",
+];
 
 function obterMensagemErro(error: unknown, fallback: string): string {
     const erro = error as {
@@ -36,7 +49,15 @@ export function useDiagnostico() {
     const { lojaSelecionada } = useUser();
 
     const [diagnostico, setDiagnostico] = useState<Diagnostico | null>(null);
+    // Diagnósticos da página atual da lista.
     const [diagnosticos, setDiagnosticos] = useState<Diagnostico[]>([]);
+
+    // Todas as comparações pendentes da loja (só os IDs, ordem de exibição).
+    const [comparacaoIds, setComparacaoIds] = useState<number[]>([]);
+    const [paginaDiagnosticos, setPaginaDiagnosticos] = useState(1);
+
+    // Evita rebuscar ao voltar para uma página já visitada.
+    const cacheDiagnosticos = useRef(new Map<number, Diagnostico>());
 
     const [proposta, setProposta] =
         useState<PropostaCorrecaoResponse | null>(null);
@@ -97,6 +118,57 @@ export function useDiagnostico() {
         [iniciarCarregamento, finalizarCarregamento]
     );
 
+    // Busca (ou lê do cache) os diagnósticos de uma página da lista.
+    const carregarPaginaDiagnosticos = useCallback(
+        async (ids: number[], pagina: number, requisicao: number) => {
+            const inicio = (pagina - 1) * DIAGNOSTICOS_POR_PAGINA;
+            const idsDaPagina = ids.slice(
+                inicio,
+                inicio + DIAGNOSTICOS_POR_PAGINA
+            );
+
+            const faltantes = idsDaPagina.filter(
+                (id) => !cacheDiagnosticos.current.has(id)
+            );
+
+            const resultados = await Promise.allSettled(
+                faltantes.map((id) => diagnosticoService.buscar(id))
+            );
+
+            if (requisicao !== requisicaoAtual.current) return;
+
+            let falhas = 0;
+
+            resultados.forEach((resultado, indice) => {
+                if (resultado.status === "fulfilled") {
+                    cacheDiagnosticos.current.set(
+                        faltantes[indice],
+                        resultado.value
+                    );
+                } else {
+                    falhas += 1;
+                }
+            });
+
+            const itens = idsDaPagina.flatMap((id) => {
+                const item = cacheDiagnosticos.current.get(id);
+                return item ? [item] : [];
+            });
+
+            setDiagnosticos(itens);
+            setPaginaDiagnosticos(pagina);
+
+            if (falhas > 0) {
+                setErro(
+                    itens.length > 0
+                        ? "Alguns diagnósticos não puderam ser carregados."
+                        : "Não foi possível carregar os diagnósticos desta loja."
+                );
+            }
+        },
+        []
+    );
+
     const carregarDiagnosticosDaLoja = useCallback(async () => {
         const requisicao = ++requisicaoAtual.current;
 
@@ -105,94 +177,87 @@ export function useDiagnostico() {
             setErro(null);
             setDiagnostico(null);
             setDiagnosticos([]);
+            setComparacaoIds([]);
+            setPaginaDiagnosticos(1);
+            cacheDiagnosticos.current.clear();
 
             // O back filtra pela loja e pagina (máx. 100 por página).
             const filtroLoja = lojaSelecionada
                 ? { lojaId: lojaSelecionada.lojaId }
                 : {};
 
-            const primeiraPagina = await divergenciasService.listar({
-                ...filtroLoja,
-                pagina: 1,
-                tamanho: 100,
-            });
+            // Lista as divergências de um status (todas as páginas).
+            const listarPorStatus = async (status: StatusDivergencia) => {
+                const primeiraPagina = await divergenciasService.listar({
+                    ...filtroLoja,
+                    status,
+                    pagina: 1,
+                    tamanho: 100,
+                });
 
-            const paginasRestantes = Array.from(
-                {
-                    length: Math.max(
-                        0,
-                        primeiraPagina.totalPaginas - 1
-                    ),
-                },
-                (_, index) => index + 2
-            );
+                const demaisPaginas = await Promise.all(
+                    Array.from(
+                        {
+                            length: Math.max(
+                                0,
+                                primeiraPagina.totalPaginas - 1
+                            ),
+                        },
+                        (_, index) =>
+                            divergenciasService.listar({
+                                ...filtroLoja,
+                                status,
+                                pagina: index + 2,
+                                tamanho: 100,
+                            })
+                    )
+                );
 
-            const demaisPaginas = await Promise.all(
-                paginasRestantes.map((pagina) =>
-                    divergenciasService.listar({
-                        ...filtroLoja,
-                        pagina,
-                        tamanho: 100,
-                    })
-                )
-            );
+                return [
+                    ...primeiraPagina.itens,
+                    ...demaisPaginas.flatMap((pagina) => pagina.itens),
+                ];
+            };
 
-            const divergenciasDaLoja = [
-                ...primeiraPagina.itens,
-                ...demaisPaginas.flatMap((pagina) => pagina.itens),
-            ];
-
-            // Obtém os IDs únicos das comparações
-            const comparacaoIds = Array.from(
-                new Set(
-                    divergenciasDaLoja
-                        .map((item) => item.comparacaoId)
-                        .filter(
-                            (id) => Number.isInteger(id) && id > 0
-                        )
-                )
-            );
-
-            if (comparacaoIds.length === 0) {
-                if (requisicao === requisicaoAtual.current) {
-                    setDiagnosticos([]);
-                    setDiagnostico(null);
-                }
-
-                return [];
-            }
-
-            // Busca os diagnósticos de cada comparação
-            const resultados = await Promise.allSettled(
-                comparacaoIds.map((id) =>
-                    diagnosticoService.buscar(id)
-                )
-            );
+            const divergenciasPendentes = (
+                await Promise.all(STATUS_PENDENTES.map(listarPorStatus))
+            ).flat();
 
             if (requisicao !== requisicaoAtual.current) return [];
 
-            const encontrados = resultados.flatMap((resultado) =>
-                resultado.status === "fulfilled"
-                    ? [resultado.value]
-                    : []
-            );
+            // Uma entrada por comparação, com a detecção mais recente.
+            const ultimaDeteccao = new Map<number, number>();
 
-            const falhas = resultados.filter(
-                (resultado) => resultado.status === "rejected"
-            );
+            for (const item of divergenciasPendentes) {
+                if (!Number.isInteger(item.comparacaoId) || item.comparacaoId <= 0) {
+                    continue;
+                }
 
-            setDiagnosticos(encontrados);
-            setDiagnostico(null);
+                const data = new Date(item.dataDeteccao).getTime() || 0;
 
-            if (falhas.length > 0) {
-                setErro(
-                    encontrados.length > 0
-                        ? "Alguns diagnósticos não puderam ser carregados."
-                        : "Não foi possível carregar os diagnósticos desta loja."
+                ultimaDeteccao.set(
+                    item.comparacaoId,
+                    Math.max(ultimaDeteccao.get(item.comparacaoId) ?? 0, data)
                 );
             }
 
-            return encontrados;
+            // Mais recentes primeiro.
+            const ids = Array.from(ultimaDeteccao.entries())
+                .sort((a, b) => b[1] - a[1])
+                .map(([id]) => id);
+
+            setComparacaoIds(ids);
+
+            if (ids.length === 0) {
+                setDiagnosticos([]);
+                setDiagnostico(null);
+                return [];
+            }
+
+            // Só a primeira página é buscada agora; o resto sob demanda.
+            await carregarPaginaDiagnosticos(ids, 1, requisicao);
+
+            return [];
         } catch (error: unknown) {
             if (requisicao !== requisicaoAtual.current) return [];
 
@@ -204,6 +269,7 @@ export function useDiagnostico() {
             );
 
             setDiagnosticos([]);
+            setComparacaoIds([]);
             setDiagnostico(null);
 
             throw error;
@@ -214,7 +280,35 @@ export function useDiagnostico() {
         lojaSelecionada?.lojaId,
         iniciarCarregamento,
         finalizarCarregamento,
+        carregarPaginaDiagnosticos,
     ]);
+
+    const irParaPaginaDiagnosticos = useCallback(
+        async (pagina: number) => {
+            const totalPaginas = Math.max(
+                1,
+                Math.ceil(comparacaoIds.length / DIAGNOSTICOS_POR_PAGINA)
+            );
+
+            const alvo = Math.min(Math.max(1, pagina), totalPaginas);
+            const requisicao = ++requisicaoAtual.current;
+
+            try {
+                iniciarCarregamento();
+                setErro(null);
+
+                await carregarPaginaDiagnosticos(comparacaoIds, alvo, requisicao);
+            } finally {
+                finalizarCarregamento();
+            }
+        },
+        [
+            comparacaoIds,
+            iniciarCarregamento,
+            finalizarCarregamento,
+            carregarPaginaDiagnosticos,
+        ]
+    );
 
     const proporCorrecoes = useCallback(
         async (dados: PropostaCorrecaoRequest) => {
@@ -291,6 +385,11 @@ export function useDiagnostico() {
                     dados.comparacaoId
                 );
 
+                cacheDiagnosticos.current.set(
+                    dados.comparacaoId,
+                    atualizado
+                );
+
                 if (requisicao === requisicaoAtual.current) {
                     setDiagnostico(atualizado);
                     setDiagnosticos((anteriores) => {
@@ -333,6 +432,9 @@ export function useDiagnostico() {
 
         setDiagnostico(null);
         setDiagnosticos([]);
+        setComparacaoIds([]);
+        setPaginaDiagnosticos(1);
+        cacheDiagnosticos.current.clear();
         setProposta(null);
         setAplicacao(null);
         setConfirmacao(null);
@@ -342,6 +444,13 @@ export function useDiagnostico() {
     return {
         diagnostico,
         diagnosticos,
+        totalDiagnosticos: comparacaoIds.length,
+        paginaDiagnosticos,
+        totalPaginasDiagnosticos: Math.max(
+            1,
+            Math.ceil(comparacaoIds.length / DIAGNOSTICOS_POR_PAGINA)
+        ),
+        irParaPaginaDiagnosticos,
         proposta,
         aplicacao,
         confirmacao,
