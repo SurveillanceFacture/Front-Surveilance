@@ -631,10 +631,10 @@ function SecaoGestao({
                         )}
 
                     </div>
+                    {aviso && <p style={{color:"#0C3B2E"}} role="status">{aviso}</p>}
                 </section>
             )}
 
-            {aviso && <p role="status">{aviso}</p>}
 
             <div className={styles.avisoIntegracao}>
                 <FontAwesomeIcon icon={faFileLines} />

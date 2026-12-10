@@ -121,7 +121,7 @@ const Login = () => {
                         </Link>
 
                         {erro && (
-                            <p role="alert">{erro}</p>
+                            <p style={{color:"#0C3B2E"}} role="alert">{erro}</p>
                         )}
 
                         <button
