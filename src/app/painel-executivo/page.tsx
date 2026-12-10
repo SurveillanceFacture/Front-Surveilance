@@ -244,7 +244,7 @@ export default function PainelExecutivo() {
                     </div>
                 )}
                 
-                { !isGerente && (
+                { !isAdministrador && isGerente && (
                   <div
                         className="d-flex align-items-center gap-3 p-3 rounded-3 mb-4"
                         style={{
