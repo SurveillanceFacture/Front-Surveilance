@@ -24,6 +24,7 @@ import SidebarItem from "./SidebarItem";
 import { useUser } from "@/contexts/UserContext";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { normalizarPerfil, podeAcessar } from "@/utils/permissoes";
 
 interface AppSidebarProps {
     onAbrirConta: () => void;
@@ -47,6 +48,9 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
 
     const administrador = perfil === "administrador";
     const auditor = perfil === "auditor";
+
+    // Menu e AuthGuard usam a mesma matriz (utils/permissoes).
+    const pode = (rota: string) => podeAcessar(normalizarPerfil(user.role), rota);
 
     // Exibe somente lojas ativas.
     const lojasAtivas = lojas.filter((loja) => loja.status === true);
@@ -127,25 +131,31 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
                     </>
                 )}
 
-                <SidebarItem
-                    label="Dashboard"
-                    href="/painel-executivo"
-                    icon={faTableColumns}
-                />
+                {pode("/painel-executivo") && (
+                    <SidebarItem
+                        label="Dashboard"
+                        href="/painel-executivo"
+                        icon={faTableColumns}
+                    />
+                )}
             </SidebarSection>
 
             <SidebarSection title="Análise de dados">
-                <SidebarItem
-                    label="Divergências em XMLs"
-                    href="/divergencias"
-                    icon={faListUl}
-                />
+                {pode("/divergencias") && (
+                    <SidebarItem
+                        label="Divergências em XMLs"
+                        href="/divergencias"
+                        icon={faListUl}
+                    />
+                )}
 
-                <SidebarItem
-                    label="Diagnóstico"
-                    href="/diagnostico"
-                    icon={faStethoscope}
-                />
+                {pode("/diagnostico") && (
+                    <SidebarItem
+                        label="Diagnóstico"
+                        href="/diagnostico"
+                        icon={faStethoscope}
+                    />
+                )}
 
                 <SidebarItem
                     label="Upload de XML"

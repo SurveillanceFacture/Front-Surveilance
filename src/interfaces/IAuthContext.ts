@@ -6,6 +6,6 @@ export interface IAuthContext {
     token: string | null;
     autenticado: boolean;
     carregando: boolean;
-    login: (dados: ILoginRequest) => Promise<void>;
+    login: (dados: ILoginRequest) => Promise<IUsuario>;
     logout: () => void;
 }

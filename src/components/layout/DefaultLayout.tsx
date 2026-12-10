@@ -26,7 +26,7 @@ export default function DefaultLayout({ children }: PageShellProps) {
             />
 
             <div className={styles.conteudoPrincipal}>
-                <AppHeader />
+                <AppHeader onAbrirConta={() => setContaAberta(true)} />
 
                 <AuthGuard>
                     {usuario?.deveTrocarSenha ? <TrocarSenha obrigatorio /> : children}

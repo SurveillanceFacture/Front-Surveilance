@@ -1,19 +1,15 @@
 "use client";
 import { useUser } from "@/contexts/UserContext";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBell } from "@fortawesome/free-regular-svg-icons";
 
 type AppHeaderProps = {
-    hasNotifications?: boolean;
+    onAbrirConta: () => void;
 };
 
 function getInitial(name: string) {
     return name.trim().charAt(0).toUpperCase();
 }
 
-export default function AppHeader({
-                                      hasNotifications = true,
-                                  }: AppHeaderProps) {
+export default function AppHeader({ onAbrirConta }: AppHeaderProps) {
 
     const { user: current } = useUser();
 
@@ -32,47 +28,20 @@ export default function AppHeader({
         >
             <button
                 type="button"
-                aria-label="Notificações"
+                onClick={onAbrirConta}
+                aria-label="Editar perfil"
+                title="Editar perfil"
                 style={{
-                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
                     background: "none",
                     border: "none",
-                    cursor: "pointer",
                     padding: 4,
-                    color: "#0f3b2a",
-                    fontSize: 16,
+                    cursor: "pointer",
+                    textAlign: "left"
                 }}
             >
-                <FontAwesomeIcon icon={faBell} />
-
-                {hasNotifications && (
-                    <span
-                        style={{
-                            position: "absolute",
-                            top: 2,
-                            right: 3,
-                            width: 7,
-                            height: 7,
-                            borderRadius: "50%",
-                            background: "#d62828",
-                        }}
-                    />
-                )}
-            </button>
-
-            <div
-                style={{
-                    width: 1,
-                    height: 28,
-                    background: "#c9c9c0"
-                }}
-            />
-
-            <div style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10
-            }}>
                 {current.avatarUrl ? (
                     <img
                         src={current.avatarUrl}
@@ -124,7 +93,7 @@ export default function AppHeader({
                         {current.role}
                     </span>
                 </div>
-            </div>
+            </button>
         </header>
     );
 }

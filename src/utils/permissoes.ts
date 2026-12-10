@@ -3,9 +3,9 @@
 export type Perfil = "administrador" | "auditor" | "gerente";
 
 export const ROTAS_POR_PERFIL: Record<Perfil, string[]> = {
-    administrador: ["/empresas", "/representantes"],
+    administrador: ["/empresas", "/representantes", "/upload"],
     auditor: ["/painel-executivo", "/divergencias", "/diagnostico", "/upload"],
-    gerente: ["/painel-executivo", "/upload"],
+    gerente: ["/painel-executivo", "/divergencias", "/upload"],
 };
 
 // Para onde cada perfil vai depois do login ou ao tentar abrir uma tela sem permissão.

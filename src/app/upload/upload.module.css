@@ -81,88 +81,6 @@
     margin: 0;
 }
 
-.selecaoTipologia {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.tituloTipologia {
-    display: flex;
-    gap: 10px;
-    width: 100%;
-    align-items: center;
-    min-height: 35px;
-}
-
-.txtindicativo {
-    font-size: 0.99rem;
-    font-weight: 700;
-    color: var(--cor-principal);
-    margin: 0;
-}
-
-.numeroindicativo {
-    background-color: var(--cor-principal);
-    color: var(--cor-terciariaDourada);
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    border-radius: 50%;
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-    font-size: 0.94rem;
-}
-
-.listaTipologias {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    width: 100%;
-    gap: 8px;
-}
-
-.botaoTipologia,
-.botaoSelecionado {
-    background-color: var(--cor-terciariaBege);
-    color: var(--cor-principal);
-    border: 1px solid transparent;
-    border-radius: 8px;
-    font-size: 0.88rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px 14px;
-    min-height: 36px;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.botaoSelecionado {
-    background-color: var(--cor-principal);
-    color: var(--cor-terciariaDourada);
-    border-color: var(--cor-principal);
-}
-
-.botaoTipologia:hover {
-    background-color: #e5e1d3;
-    border-color: var(--cor-principal);
-}
-
-.tipologiaEscolhida {
-    width: 100%;
-    margin: -0.5rem 0 0;
-    font-size: 0.94rem;
-    color: #414945;
-    font-weight: 600;
-}
-
-.tipologiaEscolhida strong {
-    color: var(--cor-principal);
-}
-
 .upload {
     background-color: var(--cor-branca);
     width: 100%;
@@ -514,29 +432,6 @@
         line-height: 1.4;
     }
 
-    .tituloTipologia {
-        gap: 8px;
-    }
-
-    .txtindicativo {
-        font-size: 0.88rem;
-    }
-
-    .listaTipologias {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-    }
-
-    .botaoTipologia,
-    .botaoSelecionado {
-        width: 100%;
-        min-height: 38px;
-        font-size: 0.77rem;
-        padding: 6px;
-        text-align: center;
-    }
-
     .upload {
         min-height: 230px;
         padding: 20px 12px;
@@ -562,10 +457,6 @@
 
     .titulo {
         font-size: 1.3rem;
-    }
-
-    .listaTipologias {
-        grid-template-columns: 1fr;
     }
 
     .upload {

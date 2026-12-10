@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [router]);
 
     // Realiza login
-    async function login(dados: ILoginRequest): Promise<void> {
+    async function login(dados: ILoginRequest): Promise<IUsuario> {
         const resposta = await fazerLogin(dados);
 
 
@@ -77,6 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(resposta.token);
         setUsuario(dadosUsuario);
         setExpiraEm(resposta.expiraEm);
+
+        return dadosUsuario;
     }
 
     // Encerra a sessão

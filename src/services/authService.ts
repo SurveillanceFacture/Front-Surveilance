@@ -13,14 +13,14 @@ export async function fazerLogin(dados: ILoginRequest): Promise<ILoginResponse> 
     }
 }
 
-/** POST /api/Autenticacao/esqueci-senha — envia o link de redefinição por e-mail (204). */
+/** POST /api/Autenticacao/esqueci-senha — envia o código de redefinição por e-mail (204). */
 export async function solicitarRedefinicaoSenha(email: string): Promise<void> {
     await api.post("Autenticacao/esqueci-senha", { email });
 }
 
-/** POST /api/Autenticacao/redefinir-senha — troca a senha usando o token recebido por e-mail (204). */
-export async function redefinirSenhaComToken(token: string, novaSenha: string): Promise<void> {
-    await api.post("Autenticacao/redefinir-senha", { token, novaSenha });
+/** POST /api/Autenticacao/redefinir-senha — troca a senha usando o código recebido por e-mail (204). */
+export async function redefinirSenhaComCodigo(email: string, codigo: string, novaSenha: string): Promise<void> {
+    await api.post("Autenticacao/redefinir-senha", { email, codigo, novaSenha });
 }
 
 /** POST /api/Autenticacao/renovar — emite um novo token para a sessão em andamento. */

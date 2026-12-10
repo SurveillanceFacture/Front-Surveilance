@@ -1,23 +1,23 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import styles from "./login.module.css"
 import {
-    redefinirSenhaComToken,
+    redefinirSenhaComCodigo,
     solicitarRedefinicaoSenha,
 } from "@/services/authService";
 
 // A mesma tela atende às duas etapas do fluxo do back:
-//  - sem ?token=  -> pede o e-mail (POST /Autenticacao/esqueci-senha)
-//  - com ?token=  -> pede a nova senha (POST /Autenticacao/redefinir-senha)
-// O link enviado por e-mail aponta para esta rota (RedefinicaoSenha:UrlBase no appsettings do back).
+//  1. pede o e-mail            (POST /Autenticacao/esqueci-senha)
+//  2. pede código e nova senha (POST /Autenticacao/redefinir-senha)
 const RecuperarSenha = () => {
     const router = useRouter();
 
-    const [token, setToken] = useState<string | null>(null);
-    const [pronto, setPronto] = useState(false);
+    const [codigoSolicitado, setCodigoSolicitado] = useState(false);
+    const [codigo, setCodigo] = useState("");
 
     const [email, setEmail] = useState("");
     const [senha, setSenha] = useState("");
@@ -27,17 +27,12 @@ const RecuperarSenha = () => {
     const [erro, setErro] = useState("");
     const [sucesso, setSucesso] = useState("");
 
-    useEffect(() => {
-        setToken(new URLSearchParams(window.location.search).get("token"));
-        setPronto(true);
-    }, []);
-
     const mensagemDeErro = (e: any, padrao: string) =>
         e?.response?.data?.detail ||
         e?.response?.data?.title ||
         padrao;
 
-    async function solicitarLink(event: FormEvent<HTMLFormElement>) {
+    async function solicitarCodigo(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setErro("");
         setSucesso("");
@@ -45,9 +40,10 @@ const RecuperarSenha = () => {
         try {
             setEnviando(true);
             await solicitarRedefinicaoSenha(email.trim());
-            setSucesso("Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.");
+            setCodigoSolicitado(true);
+            setSucesso("Se o e-mail estiver cadastrado, você receberá um código. Digite-o abaixo.");
         } catch (e) {
-            setErro(mensagemDeErro(e, "Não foi possível enviar o link agora."));
+            setErro(mensagemDeErro(e, "Não foi possível enviar o código agora."));
         } finally {
             setEnviando(false);
         }
@@ -70,11 +66,11 @@ const RecuperarSenha = () => {
 
         try {
             setEnviando(true);
-            await redefinirSenhaComToken(token!, senha);
+            await redefinirSenhaComCodigo(email.trim(), codigo.trim(), senha);
             setSucesso("Senha alterada. Redirecionando para o login...");
             window.setTimeout(() => router.replace("/login"), 2000);
         } catch (e) {
-            setErro(mensagemDeErro(e, "Link inválido ou expirado. Solicite um novo."));
+            setErro(mensagemDeErro(e, "Código inválido ou expirado. Solicite um novo."));
         } finally {
             setEnviando(false);
         }
@@ -89,28 +85,40 @@ const RecuperarSenha = () => {
                         <img className={styles.logo} src="../imgs/logoSimples.jpg" alt="logoSurveillance" />
                     </div>
 
-                    {pronto && token ? (
+                    {codigoSolicitado ? (
                         <form id={styles.forms} onSubmit={redefinir}>
                             <div className={styles.campoPreenchimento}>
-                                <label className={styles.label} htmlFor="senha">Senha</label>
+                                <label className={styles.label} htmlFor="codigo">Código recebido por e-mail</label>
+                                <input
+                                    id="codigo"
+                                    className={styles.input}
+                                    type="text"
+                                    value={codigo}
+                                    onChange={(e) => setCodigo(e.target.value)}
+                                    autoComplete="one-time-code"
+                                    autoCapitalize="characters"
+                                    maxLength={16}
+                                    required
+                                />
+                            </div>
+                            <div className={styles.campoPreenchimento}>
+                                <label className={styles.label} htmlFor="senha">Nova senha</label>
                                 <input
                                     id="senha"
                                     className={styles.input}
-                                    placeholder="••••••••••••"
                                     type="password"
                                     value={senha}
                                     onChange={(e) => setSenha(e.target.value)}
                                     autoComplete="new-password"
+                                    placeholder="Mínimo de 8 caracteres"
                                     required
                                 />
                             </div>
-
                             <div className={styles.campoPreenchimento}>
-                                <label className={styles.label} htmlFor="repetir">Repetir Senha</label>
+                                <label className={styles.label} htmlFor="repetir">Confirmar nova senha</label>
                                 <input
                                     id="repetir"
                                     className={styles.input}
-                                    placeholder="••••••••••••"
                                     type="password"
                                     value={repetir}
                                     onChange={(e) => setRepetir(e.target.value)}
@@ -118,39 +126,47 @@ const RecuperarSenha = () => {
                                     required
                                 />
                             </div>
-
-                            {erro && <p role="alert">{erro}</p>}
-                            {sucesso && <p role="status">{sucesso}</p>}
-
-                            <button className={styles.btnLogin} type="submit" disabled={enviando || !!sucesso}>
-                                {enviando ? "Salvando..." : "Cadastrar Nova Senha"}
+                            {erro && <p style={{ color: "#0C3B2E" }} role="alert">{erro}</p>}
+                            {sucesso && <p style={{ color: "#0C3B2E" }} role="status">{sucesso}</p>}
+                            <button className={styles.btnLogin} type="submit" disabled={enviando}>
+                                {enviando ? "Enviando..." : "Redefinir senha"}
+                            </button>
+                            <button
+                                className={styles.btnLogin}
+                                type="button"
+                                onClick={() => { setCodigoSolicitado(false); setCodigo(""); setErro(""); setSucesso(""); }}
+                            >
+                                Pedir outro código
                             </button>
                         </form>
-                    ) : pronto ? (
-                        <form id={styles.forms} onSubmit={solicitarLink}>
+                    ) : (
+                        <form id={styles.forms} onSubmit={solicitarCodigo}>
                             <div className={styles.campoPreenchimento}>
-                                <label className={styles.label} htmlFor="email">Email</label>
+                                <label className={styles.label} htmlFor="email">E-mail</label>
                                 <input
                                     id="email"
                                     className={styles.input}
-                                    placeholder="exemplo@empresa.com.br"
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
+                                    autoComplete="email"
+                                    placeholder="exemplo@empresa.com.br"
                                     required
                                 />
                             </div>
-
-                            {erro && <p role="alert">{erro}</p>}
-                            {sucesso && <p role="status">{sucesso}</p>}
-
+                            {erro && <p style={{ color: "#0C3B2E" }} role="alert">{erro}</p>}
+                            {sucesso && <p style={{ color: "#0C3B2E" }} role="status">{sucesso}</p>}
                             <button className={styles.btnLogin} type="submit" disabled={enviando}>
-                                {enviando ? "Enviando..." : "Enviar link de recuperação"}
+                                {enviando ? "Enviando..." : "Enviar código"}
                             </button>
                         </form>
-                    ) : null}
+                    )}
 
-                    <p className={styles.direitos}>Surveillance fracture © 2026</p>
+                    <Link href="/login" style={{ color: "#0C3B2E", fontSize: "0.94rem" }}>
+                        Voltar ao login
+                    </Link>
+
+                    <p className={styles.direitos}>Surveillance Facture © 2026</p>
                 </div>
             </main>
         </>

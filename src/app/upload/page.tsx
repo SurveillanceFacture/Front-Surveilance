@@ -33,15 +33,6 @@ import { documentoCorrecaoService } from "@/services/documentoCorrecaoService";
 import { api } from "@/services/api";
 import { definirMetaEmpresa } from "@/services/empresaService";
 
-const tipologias = [
-    "NF-e • Mod 55",
-    "CT-e • Mod 57",
-    "MDF-e • Mod 58",
-    "NFS-e Municipal",
-    "SPED Fiscal / EFD",
-    "Outros / Genérico"
-];
-
 type Tom = "sucesso" | "alerta" | "erro" | "neutro";
 
 type GestaoDadosProps = {
@@ -630,7 +621,7 @@ function SecaoGestao({
                             </button>
                         )}
 
-                    {aviso && <strong style={{color:"#0C3B2E"}} role="status">{aviso}</strong>}
+                        {aviso && <strong style={{color:"#0C3B2E"}} role="status">{aviso}</strong>}
                     </div>
                 </section>
             )}
@@ -656,7 +647,6 @@ function SecaoGestao({
 ========================================================= */
 
 function SecaoXml() {
-    const [tipologiaSelecionada, setTipologiaSelecionada] = useState("");
     const [arquivos, setArquivos] = useState<File[]>([]);
     const [arrastando, setArrastando] = useState(false);
     const [erro, setErro] = useState("");
@@ -685,13 +675,6 @@ function SecaoXml() {
         setArquivos([]);
         limparResultado();
         limparDocumentos();
-
-        if (!tipologiaSelecionada) {
-            setErro(
-                "Selecione uma tipologia fiscal antes de escolher os arquivos."
-            );
-            return;
-        }
 
         if (!lojaSelecionada) {
             setErro(
@@ -878,52 +861,6 @@ function SecaoXml() {
                     </p>
                 </div>
             </div>
-
-            <section className={styles.selecaoTipologia}>
-                <div className={styles.tituloTipologia}>
-                    <span className={styles.numeroindicativo}>
-                        1
-                    </span>
-
-                    <h3 className={styles.txtindicativo}>
-                        Selecione a Tipologia Fiscal:
-                    </h3>
-                </div>
-
-                <div className={styles.listaTipologias}>
-                    {tipologias.map(tipologia => (
-                        <button
-                            type="button"
-                            key={tipologia}
-                            onClick={() => {
-                                setTipologiaSelecionada(tipologia);
-                                setArquivos([]);
-                                setMensagem("");
-                                setErro("");
-                                limparResultado();
-                                limparDocumentos();
-                            }}
-                            className={
-                                tipologiaSelecionada === tipologia
-                                    ? styles.botaoSelecionado
-                                    : styles.botaoTipologia
-                            }
-                            aria-pressed={
-                                tipologiaSelecionada === tipologia
-                            }
-                        >
-                            {tipologia}
-                        </button>
-                    ))}
-                </div>
-            </section>
-
-            {tipologiaSelecionada && (
-                <p className={styles.tipologiaEscolhida}>
-                    Tipologia selecionada:{" "}
-                    <strong>{tipologiaSelecionada}</strong>
-                </p>
-            )}
 
             <label
                 className={`${styles.upload} ${

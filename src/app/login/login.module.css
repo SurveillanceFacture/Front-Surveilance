@@ -93,18 +93,6 @@
     box-sizing: border-box;
 }
 
-.labelCheck {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    flex-wrap: wrap;
-}
-
-.inputCheck {
-    accent-color: var(--cor-principal);
-}
-
 .btnLogin {
     min-height: 46px;
     width: 100%;

@@ -9,6 +9,7 @@ import Link from "next/link";
 import styles from "./login.module.css";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { normalizarPerfil, paginaInicial } from "@/utils/permissoes";
 import Notificacao from "@/components/notificacao/notificacao";
 
 const Login = () => {
@@ -17,7 +18,6 @@ const Login = () => {
 
     const [email, setEmail] = useState("");
     const [senha, setSenha] = useState("");
-    const [lembrar, setLembrar] = useState(false);
     const [carregando, setCarregando] = useState(false);
     const [erro, setErro] = useState("");
 
@@ -35,12 +35,12 @@ const Login = () => {
             setCarregando(true);
             setErro("");
 
-            await login({
+            const logado = await login({
                 email,
                 senha,
             });
 
-            router.replace("/painel-executivo");
+            router.replace(paginaInicial(normalizarPerfil(logado.tipoUsuario)));
 
         } catch (error: any) {
             setErro(error.response?.data?.detail || "Não foi possível entrar.");
@@ -102,18 +102,6 @@ const Login = () => {
                                 onChange={(e) => setSenha(e.target.value)}
                                 required
                             />
-                        </div>
-
-                        <div>
-                            <label className={styles.labelCheck}>
-                                <input
-                                    className={styles.inputCheck}
-                                    type="checkbox"
-                                    checked={lembrar}
-                                    onChange={(e) => setLembrar(e.target.checked)}
-                                />
-                                Lembrar deste dispositivo por 30 dias
-                            </label>
                         </div>
 
                         <Link href="/recuperar-senha" style={{ color: "#0C3B2E", fontSize: "0.94rem" }}>

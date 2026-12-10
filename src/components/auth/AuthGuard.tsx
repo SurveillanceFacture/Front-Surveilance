@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/contexts/AuthContext";
+import {ehRotaProtegida, normalizarPerfil, paginaInicial, podeAcessar} from "@/utils/permissoes";
 
 const rotasProtegidas = [
     "/clientes",
@@ -22,8 +23,8 @@ const rotasAdministrativas = [
 ];
 
 export default function AuthGuard({
-    children
-}: {
+                                      children
+                                  }: {
     children: React.ReactNode;
 }) {
     const pathname = usePathname();
@@ -31,43 +32,18 @@ export default function AuthGuard({
 
     const { usuario, autenticado, carregando } = useAuth();
 
-    const rotaProtegida = rotasProtegidas.some(
-        (rota) => pathname === rota || pathname.startsWith(`${rota}/`)
-    );
-
-    const rotaAdministrativa = rotasAdministrativas.some(
-        (rota) => pathname === rota || pathname.startsWith(`${rota}/`)
-    );
-
-    const administrador =
-        usuario?.tipoUsuario.trim().toLowerCase() === "administrador";
+    const perfil = normalizarPerfil(usuario?.tipoUsuario);
+    const rotaProtegida = ehRotaProtegida(pathname);
+    const bloqueada = rotaProtegida && (!autenticado || !podeAcessar(perfil, pathname));
+    const destino = autenticado ? paginaInicial(perfil) : "/login";
 
     useEffect(() => {
-        if (carregando) return;
+        if (!carregando && bloqueada) router.replace(destino);
+    }, [carregando, bloqueada, destino, router]);
 
-        if (rotaProtegida && !autenticado) {
-            router.replace("/login");
-            return;
-        }
-
-        if (rotaAdministrativa && autenticado && !administrador) {
-            router.replace("/painel-executivo");
-        }
-    }, [
-        carregando,
-        autenticado,
-        rotaProtegida,
-        rotaAdministrativa,
-        administrador,
-        router
-    ]);
-
-    if (carregando) return null;
-
-    if (rotaProtegida && !autenticado) return null;
-
-    if (rotaAdministrativa && !administrador) return null;
+    if (carregando || bloqueada) return null;
 
     return <>{children}</>;
 }
+
 
