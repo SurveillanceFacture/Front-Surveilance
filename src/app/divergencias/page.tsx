@@ -57,6 +57,8 @@ export default function DivergenciasXml() {
     const perfil = (user?.role ?? "").trim().toLowerCase();
     const isAdministrador = perfil === "administrador";
     const isGerente = perfil === "gerente";
+    // Resolver e justificar são exclusivos do Auditor (no back também).
+    const isAuditor = perfil === "auditor";
 
     const [campoOrdenacao, setCampoOrdenacao] =
         useState<CampoOrdenacao>("gravidade");
@@ -335,7 +337,7 @@ export default function DivergenciasXml() {
                     </div>
                 )}
                 {!isAdministrador && isGerente &&(
-                                        <div
+                    <div
                         className="d-flex align-items-center gap-3 p-3 rounded-3 mb-4"
                         style={{
                             backgroundColor: "#F1EFE3",
@@ -360,7 +362,7 @@ export default function DivergenciasXml() {
                             </div>
                         </div>
                     </div>
-                                    )}
+                )}
 
 
 
@@ -866,10 +868,10 @@ export default function DivergenciasXml() {
                                             )}
                                         </div>
                                     )}
-                                    
-                                    
+
+
                                     {/* Ações de alteração: somente Auditor */}
-                                    {!isAdministrador && (
+                                    {isAuditor && (
                                         <div className="row g-2 mt-3">
                                             {detalhe.status === "Aberta" && (
                                                 <div className="col-12">
@@ -947,7 +949,7 @@ export default function DivergenciasXml() {
                 </div>
 
                 {/* Modal de resolução ou justificativa: somente Auditor */}
-                {!isAdministrador && modalAcao && (
+                {isAuditor && modalAcao && (
                     <div
                         className="dx-modal-overlay"
                         onMouseDown={(e) => {
