@@ -6,51 +6,45 @@ import styles from "./tabela.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSliders } from "@fortawesome/free-solid-svg-icons";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import Acoes from "../modals/acoes/acoes";
 import Cadastro from "../modals/cadastro";
 import Notificacao from "../notificacao/notificacao";
 
-import { useEmpresas } from "@/hooks/useEmpresas";
+import { useRepresentantes } from "@/hooks/useRepresentantes";
 
-import type { IEmpresa } from "@/interfaces/IEmpresa";
-import type { EmpresaRequest } from "@/types/empresa";
+import type { IRepresentanteTabela } from "@/interfaces/IRepresentante";
+import type { RepresentanteRequest } from "@/types/representante";
 
 import {
-    cadastrarEmpresa,
-    editarEmpresa,
-    inativarEmpresa as inativarEmpresaAPI,
-    reativarEmpresa as reativarEmpresaAPI
-} from "@/services/empresaService";
+    editarRepresentante,
+    inativarRepresentante as inativarRepresentanteAPI,
+    reativarRepresentante as reativarRepresentanteAPI
+} from "@/services/representanteService";
 
-interface TabelaEmpresaProps {
+interface TabelaRepresentantesProps {
     pesquisa: string;
 }
 
-export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
+export default function TabelaRepresentantes({
+    pesquisa
+}: TabelaRepresentantesProps) {
 
     const {
-        empresas,
+        representantes,
         carregando,
         erro,
-        atualizarEmpresas
-    } = useEmpresas();
+        atualizarRepresentantes
+    } = useRepresentantes();
 
-    const [paginaEscolhida, setPaginaAtual] = useState(1);
+    const [paginaAtual, setPaginaAtual] = useState(1);
 
-    // Volta para a primeira página quando a pesquisa muda
-    const [pesquisaAnterior, setPesquisaAnterior] = useState(pesquisa);
-    if (pesquisa !== pesquisaAnterior) {
-        setPesquisaAnterior(pesquisa);
-        setPaginaAtual(1);
-    }
+    const [representanteSelecionado, setRepresentanteSelecionado] =
+        useState<IRepresentanteTabela | null>(null);
 
-    const [empresaSelecionada, setEmpresaSelecionada] =
-        useState<IEmpresa | null>(null);
-
-    const [empresaEmEdicao, setEmpresaEmEdicao] =
-        useState<IEmpresa | null>(null);
+    const [representanteEmEdicao, setRepresentanteEmEdicao] =
+        useState<IRepresentanteTabela | null>(null);
 
     const [notificacao, setNotificacao] = useState<{
         titulo: string;
@@ -58,44 +52,44 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
     } | null>(null);
 
     // FILTRAGEM E ORDENAÇÃO
-
-    const empresasFiltradas = empresas
-        .filter((empresa) => {
-            const termo = pesquisa.toLowerCase().trim();
+    const representantesFiltrados = representantes
+        .filter((representante) => {
+            const nome = representante.nome.toLowerCase();
+            const empresa = representante.empresa.toLowerCase();
+            const tipo = representante.tipo.toLowerCase();
 
             return (
-                empresa.cnpj.includes(termo) ||
-                empresa.razaoSocial.toLowerCase().includes(termo) ||
-                empresa.auditor?.nome.toLowerCase().includes(termo) ||
-                empresa.gerente?.nome.toLowerCase().includes(termo) ||
-                empresa.rede?.toLowerCase().includes(termo) ||
-                empresa.cidade?.toLowerCase().includes(termo) ||
-                empresa.uf?.toLowerCase().includes(termo) ||
-                empresa.codigoErp?.toLowerCase().includes(termo)
+                nome.includes(pesquisa.toLowerCase()) ||
+                empresa.includes(pesquisa.toLowerCase()) ||
+                tipo.includes(pesquisa.toLowerCase())
             );
         })
         .sort((a, b) => {
-            const status = Number(b.status) - Number(a.status);
+            // Ativos primeiro, inativos por último
+            const status = Number(b.ativo) - Number(a.ativo);
 
             if (status !== 0) return status;
 
-            return a.razaoSocial.localeCompare(b.razaoSocial, "pt-BR");
-        });
+            // Ordem alfabética
+            const nome = a.nome.localeCompare(b.nome, "pt-BR");
+            if (nome !== 0) return nome;
 
+            const empresa = a.empresa.localeCompare(b.empresa, "pt-BR");
+            if (empresa !== 0) return empresa;
+
+            return a.tipo.localeCompare(b.tipo, "pt-BR");
+        });
 
     // PAGINAÇÃO
     const itensPorPagina = 7;
 
     const totalPaginas = Math.ceil(
-        empresasFiltradas.length / itensPorPagina
+        representantesFiltrados.length / itensPorPagina
     );
-
-    // Nunca passa da última página
-    const paginaAtual = Math.min(paginaEscolhida, Math.max(totalPaginas, 1));
 
     const indiceInicial = (paginaAtual - 1) * itensPorPagina;
 
-    const empresasPaginadas = empresasFiltradas.slice(
+    const representantesPaginados = representantesFiltrados.slice(
         indiceInicial,
         indiceInicial + itensPorPagina
     );
@@ -106,97 +100,113 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
         }
     }
 
-    // CADASTRAR OU EDITAR EMPRESA
-    async function salvarEmpresa(dados: EmpresaRequest) {
+    // REINICIA A PAGINAÇÃO AO PESQUISAR
+    useEffect(() => {
+        setPaginaAtual(1);
+    }, [pesquisa]);
+
+    // CORRIGE A PÁGINA APÓS ALTERAÇÕES NA LISTAGEM
+    useEffect(() => {
+        if (paginaAtual > totalPaginas && totalPaginas > 0) {
+            setPaginaAtual(totalPaginas);
+        }
+
+        if (totalPaginas === 0 && paginaAtual !== 1) {
+            setPaginaAtual(1);
+        }
+    }, [paginaAtual, totalPaginas]);
+
+    // EDITAR REPRESENTANTE
+    async function salvarEdicao(dados: RepresentanteRequest) {
+        if (!representanteEmEdicao) return;
+
         try {
-            if (empresaEmEdicao) {
-                await editarEmpresa(empresaEmEdicao.lojaId, dados);
+            await editarRepresentante(
+                representanteEmEdicao.usuarioId,
+                dados
+            );
 
-                setNotificacao({
-                    titulo: "Sucesso",
-                    mensagem: "Empresa atualizada com sucesso!"
-                });
-            } else {
-                await cadastrarEmpresa(dados);
+            setNotificacao({
+                titulo: "Sucesso",
+                mensagem: "Representante atualizado com sucesso!"
+            });
 
-                setNotificacao({
-                    titulo: "Sucesso",
-                    mensagem: "Empresa cadastrada com sucesso!"
-                });
-            }
+            setRepresentanteEmEdicao(null);
 
-            setEmpresaEmEdicao(null);
-
-            await atualizarEmpresas();
+            await atualizarRepresentantes();
 
         } catch (error) {
-            console.error("Erro ao salvar empresa:", error);
+            console.error("Erro ao editar representante:", error);
 
             setNotificacao({
                 titulo: "Erro",
-                mensagem: "Não foi possível salvar a empresa."
+                mensagem: "Não foi possível atualizar o representante."
             });
 
             throw error;
         }
     }
 
-    // INATIVAR EMPRESA
-    async function inativarEmpresa(empresa: IEmpresa) {
+    // INATIVAR REPRESENTANTE
+    async function inativarRepresentante(
+        representante: IRepresentanteTabela
+    ) {
         const confirmar = window.confirm(
-            `Deseja realmente inativar a empresa ${empresa.razaoSocial}?`
+            `Deseja realmente inativar o representante ${representante.nome}?`
         );
 
         if (!confirmar) return;
 
         try {
-            await inativarEmpresaAPI(empresa.lojaId);
+            await inativarRepresentanteAPI(representante.usuarioId);
 
-            setEmpresaSelecionada(null);
+            setRepresentanteSelecionado(null);
 
             setNotificacao({
                 titulo: "Sucesso",
-                mensagem: `A empresa ${empresa.razaoSocial} foi inativada com sucesso!`
+                mensagem: `O representante ${representante.nome} foi inativado com sucesso!`
             });
 
-            await atualizarEmpresas();
+            await atualizarRepresentantes();
 
         } catch (error) {
-            console.error("Erro ao inativar empresa:", error);
+            console.error("Erro ao inativar representante:", error);
 
             setNotificacao({
                 titulo: "Erro",
-                mensagem: "Não foi possível inativar a empresa."
+                mensagem: "Não foi possível inativar o representante."
             });
         }
     }
 
-    // REATIVAR EMPRESA
-    async function reativarEmpresa(empresa: IEmpresa) {
+    // REATIVAR REPRESENTANTE
+    async function reativarRepresentante(
+        representante: IRepresentanteTabela
+    ) {
         const confirmar = window.confirm(
-            `Deseja realmente reativar a empresa ${empresa.razaoSocial}?`
+            `Deseja realmente reativar o representante ${representante.nome}?`
         );
 
         if (!confirmar) return;
 
         try {
-            await reativarEmpresaAPI(empresa.lojaId);
+            await reativarRepresentanteAPI(representante.usuarioId);
 
-            setEmpresaSelecionada(null);
+            setRepresentanteSelecionado(null);
 
             setNotificacao({
                 titulo: "Sucesso",
-                mensagem: `A empresa ${empresa.razaoSocial} foi reativada com sucesso!`
+                mensagem: `O representante ${representante.nome} foi reativado com sucesso!`
             });
 
-            await atualizarEmpresas();
+            await atualizarRepresentantes();
 
         } catch (error) {
-            console.error("Erro ao reativar empresa:", error);
+            console.error("Erro ao reativar representante:", error);
 
             setNotificacao({
                 titulo: "Erro",
-                mensagem: "Não foi possível reativar a empresa."
+                mensagem: "Não foi possível reativar o representante."
             });
         }
     }
@@ -205,87 +215,89 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
         <>
             <table className={styles.tabela}>
                 <thead>
-                <tr>
-                    <th>CNPJ DA EMPRESA</th>
-                    <th>NOME DA EMPRESA</th>
-                    <th>AUDITOR RESPONSÁVEL</th>
-                    <th>AÇÕES</th>
-                </tr>
+                    <tr>
+                        <th>NOME DO REPRESENTANTE</th>
+                        <th>EMPRESA</th>
+                        <th>TIPO DO REPRESENTANTE</th>
+                        <th>AÇÕES</th>
+                    </tr>
                 </thead>
 
                 <tbody>
-                {carregando && (
-                    <tr>
-                        <td colSpan={4}>Carregando empresas...</td>
-                    </tr>
-                )}
+                    {carregando && (
+                        <tr>
+                            <td colSpan={4}>
+                                Carregando representantes...
+                            </td>
+                        </tr>
+                    )}
 
-                {!carregando && erro && (
-                    <tr>
-                        <td colSpan={4}>{erro}</td>
-                    </tr>
-                )}
+                    {!carregando && erro && (
+                        <tr>
+                            <td colSpan={4}>
+                                {erro}
+                            </td>
+                        </tr>
+                    )}
 
-                {!carregando && !erro && empresasPaginadas.length === 0 && (
-                    <tr>
-                        <td colSpan={4}>
-                            Nenhuma empresa encontrada.
-                        </td>
-                    </tr>
-                )}
+                    {!carregando && !erro && representantesPaginados.length === 0 && (
+                        <tr>
+                            <td colSpan={4}>
+                                Nenhum representante encontrado.
+                            </td>
+                        </tr>
+                    )}
 
-                {!carregando && !erro && empresasPaginadas.map((empresa) => (
-                    <tr
-                        key={empresa.lojaId}
-                        className={!empresa.status ? styles.inativado : ""}
-                    >
-                        <td>{empresa.cnpj}</td>
+                    {!carregando && !erro && representantesPaginados.map((representante) => (
+                        <tr
+                            key={representante.usuarioId}
+                            className={!representante.ativo ? styles.inativado : ""}
+                        >
+                            <td>{representante.nome}</td>
 
-                        <td>{empresa.razaoSocial}</td>
+                            <td>{representante.empresa}</td>
 
-                        <td>
-                            {empresa.auditor?.nome ?? "Não atribuído"}
-                        </td>
+                            <td>{representante.tipo}</td>
 
-                        <td>
-                            <div className={styles.containerAcoes}>
-                                <button
-                                    type="button"
-                                    className={styles.botaoAcao}
-                                    aria-label={`Configurar ${empresa.razaoSocial}`}
-                                    title="Configurar empresa"
-                                    onClick={() =>
-                                        setEmpresaSelecionada(
-                                            empresaSelecionada?.lojaId === empresa.lojaId
-                                                ? null
-                                                : empresa
-                                        )
-                                    }
-                                >
+                            <td>
+                                <div className={styles.containerAcoes}>
+                                    <button
+                                        type="button"
+                                        className={styles.botaoAcao}
+                                        aria-label={`Configurar ${representante.nome}`}
+                                        title="Configurar representante"
+                                        onClick={() =>
+                                            setRepresentanteSelecionado(
+                                                representanteSelecionado?.usuarioId === representante.usuarioId
+                                                    ? null
+                                                    : representante
+                                            )
+                                        }
+                                    >
                                         <span className={styles.spanAcoes}>
                                             <FontAwesomeIcon
                                                 icon={faSliders}
                                                 size="1x"
                                             />
                                         </span>
-                                </button>
+                                    </button>
 
-                                {empresaSelecionada?.lojaId === empresa.lojaId && (
-                                    <Acoes
-                                        ativo={empresa.status}
-                                        onFechar={() => setEmpresaSelecionada(null)}
-                                        onEditar={() => {
-                                            setEmpresaEmEdicao(empresa);
-                                            setEmpresaSelecionada(null);
-                                        }}
-                                        onInativar={() => inativarEmpresa(empresa)}
-                                        onReativar={() => reativarEmpresa(empresa)}
-                                    />
-                                )}
-                            </div>
-                        </td>
-                    </tr>
-                ))}
+                                    {representanteSelecionado?.usuarioId === representante.usuarioId && (
+                                        <Acoes
+                                            ativo={representante.ativo}
+                                            onFechar={() => setRepresentanteSelecionado(null)}
+                                            onEditar={() => {
+                                                setRepresentanteEmEdicao(representante);
+                                                setRepresentanteSelecionado(null);
+                                            }}
+                                            onInativar={() => inativarRepresentante(representante)}
+                                            onReativar={() => reativarRepresentante(representante)}
+                                        />
+                                    )}
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
                 </tbody>
             </table>
 
@@ -293,13 +305,13 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
             <div className={styles.paginacao}>
                 <span>
                     Mostrando{" "}
-                    {empresasFiltradas.length === 0 ? 0 : indiceInicial + 1}
+                    {representantesFiltrados.length === 0 ? 0 : indiceInicial + 1}
                     {" "}até{" "}
                     {Math.min(
                         indiceInicial + itensPorPagina,
-                        empresasFiltradas.length
+                        representantesFiltrados.length
                     )}
-                    {" "}de {empresasFiltradas.length} empresas
+                    {" "}de {representantesFiltrados.length} representantes
                 </span>
 
                 <div className={styles.navegacao}>
@@ -340,13 +352,13 @@ export default function TabelaEmpresas({ pesquisa }: TabelaEmpresaProps) {
             </div>
 
             {/* MODAL DE EDIÇÃO */}
-            {empresaEmEdicao && (
+            {representanteEmEdicao && (
                 <Cadastro
-                    tipo="empresa"
+                    tipo="representante"
                     modo="editar"
-                    dados={empresaEmEdicao}
-                    onSalvar={salvarEmpresa}
-                    onFechar={() => setEmpresaEmEdicao(null)}
+                    dados={representanteEmEdicao}
+                    onSalvar={salvarEdicao}
+                    onFechar={() => setRepresentanteEmEdicao(null)}
                 />
             )}
 
