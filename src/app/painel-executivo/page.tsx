@@ -57,6 +57,7 @@ export default function PainelExecutivo() {
 
     const perfil = (user?.role ?? "").trim().toLowerCase();
     const isAdministrador = perfil === "administrador";
+    const isGerente = perfil === "gerente";
     // Fechamento, estoque, ranking e resumo do período são exclusivos do Auditor no back.
     const isAuditor = perfil === "auditor";
     const [relatorioAberto, setRelatorioAberto] = useState(false);
@@ -242,12 +243,34 @@ export default function PainelExecutivo() {
                         </div>
                     </div>
                 )}
-                {/* Erro */}
-                {erro && !isAdministrador && (
-                    <div className="alert alert-danger d-flex align-items-center gap-2" role="alert">
-                        <i className="bi bi-exclamation-circle"></i>
-                        <span>{erro}</span>
-                    </div>
+                
+                { !isGerente && (
+                  <div
+                        className="d-flex align-items-center gap-3 p-3 rounded-3 mb-4"
+                        style={{
+                            backgroundColor: "#F1EFE3",
+                            border: "1px solid #D8CBAE",
+                            borderLeft: "4px solid #0C3B2E",
+                            color: "#0C3B2E",
+                        }}
+                        role="status"
+                    >
+                        <i
+                            className="bi bi-eye-fill fs-4"
+                            style={{ color: "#0C3B2E" }}
+                        ></i>
+
+                        <div>
+                            <strong style={{ color: "#0C3B2E" }}>
+                                Acesso de visualização
+                            </strong>
+
+                            <div style={{ color: "#4A4A4A" }}>
+                                Seu perfil de gerente possui acesso somente à visualização
+                                das informações deste painel, entre em contato com o Auditor para saber.
+                            </div>
+                        </div>
+                    </div>  
                 )}
 
                 {/* Indicadores */}
