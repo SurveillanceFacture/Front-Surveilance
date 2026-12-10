@@ -56,6 +56,7 @@ export default function DivergenciasXml() {
 
     const perfil = (user?.role ?? "").trim().toLowerCase();
     const isAdministrador = perfil === "administrador";
+    const isGerente = perfil === "gerente";
 
     const [campoOrdenacao, setCampoOrdenacao] =
         useState<CampoOrdenacao>("gravidade");
@@ -838,7 +839,33 @@ export default function DivergenciasXml() {
                                             )}
                                         </div>
                                     )}
+                                    {!isAdministrador && isGerente &&(
+                                        <div
+                        className="d-flex align-items-center gap-3 p-3 rounded-3 mb-4"
+                        style={{
+                            backgroundColor: "#F1EFE3",
+                            border: "1px solid #D8CBAE",
+                            borderLeft: "4px solid #0C3B2E",
+                            color: "#0C3B2E",
+                        }}
+                        role="status"
+                    >
+                        <i
+                            className="bi bi-eye-fill fs-4"
+                            style={{ color: "#0C3B2E" }}
+                        />
 
+                        <div>
+                            <strong>Modo de visualização</strong>
+
+                            <div style={{ color: "#4A4A4A" }}>
+                                Seu perfil de Gerente possui acesso
+                                somente à visualização das informações desta
+                                tela. As ações de alteração estão desabilitadas.
+                            </div>
+                        </div>
+                    </div>
+                                    )}
                                     {/* Ações de alteração: somente Auditor */}
                                     {!isAdministrador && (
                                         <div className="row g-2 mt-3">

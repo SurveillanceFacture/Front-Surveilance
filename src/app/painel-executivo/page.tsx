@@ -266,7 +266,7 @@ export default function PainelExecutivo() {
                             </strong>
 
                             <div style={{ color: "#4A4A4A" }}>
-                                Seu perfil de gerente possui acesso somente à visualização
+                                Seu perfil de Gerente possui acesso somente à visualização
                                 das informações deste painel, entre em contato com o Auditor para saber mais sobre.
                             </div>
                         </div>
