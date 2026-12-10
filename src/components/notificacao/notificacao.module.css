@@ -36,7 +36,7 @@
 .cabecalho h2 {
   margin: 0;
   font-family: Georgia, serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -52,14 +52,14 @@
 .conteudo h3 {
   margin: 8px 0;
   font-family: monospace;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: bold;
 }
 
 .conteudo p {
   margin: 0;
   font-family: monospace;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
@@ -127,6 +127,6 @@
   }
 
   .conteudo p {
-    font-size: 15px;
+    font-size: 16px;
   }
 }

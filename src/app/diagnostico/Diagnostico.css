@@ -12,7 +12,7 @@
 }
 
 .dg-subtitulo {
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     color: #4a4a4a;
 }
 
@@ -25,14 +25,14 @@
 }
 
 .dg-resumo {
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     color: #4a4a4a;
 }
 
 .dg-risco {
     background-color: #fde0e0;
     color: #8c1a2d;
-    font-size: 0.7rem;
+    font-size: 0.77rem;
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 999px;
@@ -54,7 +54,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     font-weight: 700;
 }
 
@@ -72,7 +72,7 @@
 }
 
 .dg-badge {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 700;
     padding: 2px 8px;
     border-radius: 999px;
@@ -87,13 +87,13 @@
 
 .dg-ref {
     font-family: "Geist Mono", "Consolas", monospace;
-    font-size: 0.72rem;
+    font-size: 0.79rem;
     color: #4a4a4a;
 }
 
 .dg-desc {
     max-width: 70ch;
-    font-size: 0.82rem;
+    font-size: 0.9rem;
     line-height: 1.6;
     margin-bottom: 1rem;
     color: #0a2c20;
@@ -101,7 +101,7 @@
 
 .dg-desc code {
     font-family: "Geist Mono", "Consolas", monospace;
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     background-color: #e4ece6;
     color: #0f3d2e;
     padding: 1px 6px;
@@ -109,7 +109,7 @@
 }
 
 .dg-btn {
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     font-weight: 500;
     border-radius: 6px;
     padding: 0.5rem 0.9rem;
@@ -154,7 +154,7 @@
 
 .dg-rodape {
     margin-top: 1.5rem;
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     color: #5a5a5a;
 }
 
@@ -163,7 +163,7 @@
     display: inline-block;
     padding: 5px 12px;
     border-radius: 20px;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     font-weight: 600;
 }
 
@@ -187,7 +187,7 @@
     display: inline-block;
     padding: 4px 10px;
     border-radius: 20px;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     font-weight: 600;
 }
 
@@ -254,14 +254,13 @@
     background-color: #082c22;
 }
 
-
 .dg-pag-btn:disabled {
     opacity: 0.35;
     cursor: not-allowed;
 }
 
 .dg-pag-texto {
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     color: #0c3b2e;
     font-weight: 600;
 }

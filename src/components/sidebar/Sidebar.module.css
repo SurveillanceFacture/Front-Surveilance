@@ -26,7 +26,7 @@
     height: 100dvh;
     overflow-y: auto;
     z-index: 100;
-     scrollbar-width: none;
+    scrollbar-width: none;
     -ms-overflow-style: none;
 }
 
@@ -60,12 +60,12 @@
 .brandText { display: flex; flex-direction: column; line-height: 1.2; }
 .brandText strong {
     font-family: Georgia, serif;
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.06em;
 }
 .brandText em {
     font-style: normal;
-    font-size: 8px;
+    font-size: 9px;
     letter-spacing: 0.08em;
     color: var(--sb-gold);
 }
@@ -74,7 +74,7 @@
 .sectionTitle {
     margin: 0 0 10px;
     padding: 0 6px;
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 500;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -96,7 +96,7 @@
     gap: 8px;
     padding: 8px 10px;
     border-radius: 4px;
-    font-size: 0.80rem;
+    font-size: 0.88rem;
     color: var(--sb-text);
     text-decoration: none;
     border: 1px solid transparent;
@@ -143,62 +143,62 @@
 
 /* Tablets */
 @media (max-width: 992px) {
-  .sb {
-    width: 200px;
-    min-width: 200px;
-    max-width: 200px;
-    padding: 20px 10px;
-  }
+    .sb {
+        width: 200px;
+        min-width: 200px;
+        max-width: 200px;
+        padding: 20px 10px;
+    }
 
-  .item {
-    font-size: 9px;
-  }
+    .item {
+        font-size: 10px;
+    }
 }
 
 /* Celulares */
 @media (max-width: 600px) {
-  .sb {
-    width: 65px;
-    min-width: 65px;
-    max-width: 65px;
-    padding: 20px 8px;
-    gap: 20px;
-    align-items: center;
-  }
+    .sb {
+        width: 65px;
+        min-width: 65px;
+        max-width: 65px;
+        padding: 20px 8px;
+        gap: 20px;
+        align-items: center;
+    }
 
-  .brand {
-    justify-content: center;
-    padding: 0;
-  }
+    .brand {
+        justify-content: center;
+        padding: 0;
+    }
 
-  .brandText,
-  .sectionTitle {
-    display: none;
-  }
+    .brandText,
+    .sectionTitle {
+        display: none;
+    }
 
-  .nav {
-    width: 100%;
-  }
+    .nav {
+        width: 100%;
+    }
 
-  .list {
-    align-items: center;
-  }
+    .list {
+        align-items: center;
+    }
 
-  .item {
-    justify-content: center;
-    width: 100%;
-    padding: 10px 5px;
-    font-size: 0;
-  }
+    .item {
+        justify-content: center;
+        width: 100%;
+        padding: 10px 5px;
+        font-size: 0;
+    }
 
-  .icon {
-    width: 17px;
-    height: 17px;
-  }
+    .icon {
+        width: 17px;
+        height: 17px;
+    }
 
-  .rightIcon {
-    display: none;
-  }
+    .rightIcon {
+        display: none;
+    }
 }
 
 

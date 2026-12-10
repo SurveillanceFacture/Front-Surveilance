@@ -56,7 +56,7 @@
 
 .subTituloLogin {
     color: #414945;
-    font-size: 15px;
+    font-size: 16px;
     text-align: center;
 }
 
@@ -97,7 +97,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 12px;
+    font-size: 13px;
     flex-wrap: wrap;
 }
 
@@ -113,12 +113,12 @@
     border-radius: 10px;
     border: none;
     cursor: pointer;
-    font-size: 15px;
+    font-size: 16px;
 }
 
 .direitos {
     color: #717975;
-    font-size: 12px;
+    font-size: 13px;
     text-align: center;
     margin-top: 30px;
 }
@@ -169,7 +169,7 @@
     }
 
     .subTituloLogin {
-        font-size: 13px;
+        font-size: 14px;
     }
 
     #forms {
@@ -177,7 +177,7 @@
     }
 
     .label {
-        font-size: 15px;
+        font-size: 16px;
     }
 
     .input {
@@ -189,7 +189,7 @@
     }
 
     .direitos {
-        font-size: 11px;
+        font-size: 12px;
         margin-top: 24px;
     }
 }

@@ -58,7 +58,7 @@
     flex-direction: column;
     gap: 4px;
     color: var(--cor-principal);
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     font-weight: 600;
 }
 
@@ -66,12 +66,12 @@
     padding: 8px;
     border: 1px solid #ccc;
     border-radius: 7px;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
 }
 
 .nota {
     color: #6b6b6b;
-    font-size: 0.75rem;
+    font-size: 0.83rem;
 }
 
 .abas {
@@ -87,7 +87,7 @@
 .aba {
     border: none;
     background: transparent;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     color: #3a3a3a;
     padding: 6px 14px;
     border-radius: 6px;
@@ -110,7 +110,7 @@
 
 .secao h3 {
     color: var(--cor-principal);
-    font-size: 0.95rem;
+    font-size: 1.04rem;
     font-weight: 600;
     margin: 0 0 8px;
 }
@@ -118,7 +118,7 @@
 .tabela {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
 }
 
 .tabela th,
@@ -158,7 +158,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     color: #6b6b6b;
 }
 
@@ -169,26 +169,26 @@
 
 .texto {
     color: #1a1a1a;
-    font-size: 0.9rem;
+    font-size: 0.99rem;
     line-height: 1.6;
 }
 
 .selo {
     display: inline-block;
     margin-top: 8px;
-    font-size: 0.7rem;
+    font-size: 0.77rem;
     color: #6b6b6b;
 }
 
 .estado {
     color: #6b6b6b;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     padding: 20px 0;
 }
 
 .erro {
     color: var(--cor-secundaria);
-    font-size: 0.85rem;
+    font-size: 0.94rem;
 }
 
 .periodo .btnAplicar,
@@ -198,6 +198,6 @@
     border: none;
     border-radius: 7px;
     padding: 9px 16px;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     cursor: pointer;
 }

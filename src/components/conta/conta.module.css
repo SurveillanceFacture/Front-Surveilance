@@ -44,7 +44,7 @@
 
 .btnEditar svg {
     color: var(--cor-principal);
-    font-size: 15px;
+    font-size: 16px;
 }
 
 .formulario {
@@ -63,7 +63,7 @@
 
 .campo label {
     color: #222;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .inputContainer {
@@ -81,7 +81,7 @@
 
 .inputContainer>svg {
     color: #737d7b;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .inputContainer input {
@@ -91,7 +91,7 @@
     outline: none;
     background: transparent;
     color: #333;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .inputContainer input::placeholder {
@@ -114,7 +114,7 @@
     border-radius: 9px;
     background-color: var(--cor-principal);
     color: white;
-    font-size: 13px;
+    font-size: 14px;
     cursor: pointer;
 }
 
@@ -140,7 +140,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    font-size: 15px;
+    font-size: 16px;
     color: #222;
     cursor: pointer;
     height: 50%;
@@ -151,7 +151,7 @@
     border: none;
     background: transparent;
     color: #8e1b33;
-    font-size: 15px;
+    font-size: 16px;
     cursor: pointer;
     height: 50%;
 }

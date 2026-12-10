@@ -8,7 +8,7 @@ export default function IdentificacaoLoja() {
 
     if (!lojaSelecionada) {
         return (
-            <span style={{ color: "#4a4a4a", fontSize: "12px" }}>
+            <span style={{ color: "#4a4a4a", fontSize: "13px" }}>
                 Todas as empresas
             </span>
         );
@@ -22,7 +22,7 @@ export default function IdentificacaoLoja() {
         .join("/");
 
     return (
-        <span style={{ color: "#4a4a4a", fontSize: "12px" }}>
+        <span style={{ color: "#4a4a4a", fontSize: "13px" }}>
             {lojaSelecionada.razaoSocial} - {localizacao || "Localização não informada"}
         </span>
     );

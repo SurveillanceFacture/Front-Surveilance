@@ -9,7 +9,7 @@
   height: 75px;
   text-align: left;
   padding: 0 30px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: #555;
   white-space: nowrap;
@@ -18,7 +18,7 @@
 .tabela td {
   height: 54px;
   padding: 0 30px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: #172b25;
 }
@@ -46,7 +46,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 0 22px;
-  font-size: 13px;
+  font-size: 14px;
   color: #777;
   gap: 15px;
 }
@@ -111,13 +111,13 @@
   .tabela th {
     height: 60px;
     padding: 0 15px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .tabela td {
     height: 50px;
     padding: 0 15px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .botaoAcao {
@@ -129,7 +129,7 @@
     align-items: flex-start;
     padding: 12px;
     gap: 12px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .navegacao {
@@ -150,7 +150,7 @@
 
 @media (max-width: 360px) {
   .paginacao {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .navegacao {

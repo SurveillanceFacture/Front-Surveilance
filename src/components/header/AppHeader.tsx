@@ -12,8 +12,8 @@ function getInitial(name: string) {
 }
 
 export default function AppHeader({
-    hasNotifications = true,
-}: AppHeaderProps) {
+                                      hasNotifications = true,
+                                  }: AppHeaderProps) {
 
     const { user: current } = useUser();
 
@@ -96,7 +96,7 @@ export default function AppHeader({
                             alignItems: "center",
                             justifyContent: "center",
                             fontWeight: 600,
-                            fontSize: 14,
+                            fontSize: 15,
                         }}
                     >
                         {getInitial(current.name)}
@@ -109,7 +109,7 @@ export default function AppHeader({
                     lineHeight: 1.2
                 }}>
                     <span style={{
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: 600,
                         color: "#1a1a1a"
                     }}>
@@ -117,7 +117,7 @@ export default function AppHeader({
                     </span>
 
                     <span style={{
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 600,
                         color: "#555"
                     }}>

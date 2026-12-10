@@ -12,7 +12,7 @@
 }
 
 .dx-subtitulo {
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     color: #4a4a4a;
 }
 
@@ -28,7 +28,7 @@
 }
 
 .dx-resumo-rotulo {
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     color: #4a4a4a;
 }
 
@@ -77,7 +77,7 @@
     border: 1px solid #d0cdbf;
     border-radius: 8px;
     background-color: #ffffff;
-    font-size: 0.95rem;
+    font-size: 1.04rem;
 }
 
 .dx-busca .form-control:focus {
@@ -135,7 +135,7 @@
 }
 
 .dx-select-rotulo {
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     color: #4a4a4a;
     white-space: nowrap;
 }
@@ -145,13 +145,13 @@
     align-items: center;
     gap: 8px;
     flex: 1;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     font-weight: 700;
     color: #0f3d2e;
 }
 
 .dx-select-seta {
-    font-size: 0.7rem;
+    font-size: 0.77rem;
     color: #0f3d2e;
     transition: transform 0.15s;
 }
@@ -181,7 +181,7 @@
     gap: 8px;
     padding: 8px 10px;
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     color: #2b2b2b;
     cursor: pointer;
 }
@@ -211,7 +211,7 @@
     color: #ffffff;
     border: 1px solid #0f3d2e;
     border-radius: 8px;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     font-weight: 600;
     padding: 0 1.2rem;
 }
@@ -230,7 +230,7 @@
 }
 
 .dx-filtros-label {
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     font-weight: 600;
     color: #4a4a4a;
     text-transform: uppercase;
@@ -243,7 +243,7 @@
     background-color: #ffffff;
     color: #2b2b2b;
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 0.86rem;
     padding: 4px 14px;
     transition: all 0.15s;
 }
@@ -280,13 +280,13 @@
 .dx-tabela {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.82rem;
+    font-size: 0.9rem;
 }
 
 .dx-tabela thead th {
     background-color: #2f4d41;
     color: #ffffff;
-    font-size: 0.72rem;
+    font-size: 0.79rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     padding: 0.85rem 1rem;
@@ -320,7 +320,7 @@
 }
 
 .dx-nf {
-    font-size: 0.72rem;
+    font-size: 0.79rem;
     color: #6b6b6b;
     margin-top: 2px;
 }
@@ -328,7 +328,7 @@
 .dx-mono {
     font-variant-numeric: tabular-nums;
     font-family: "Geist Mono", "Consolas", monospace;
-    font-size: 0.78rem;
+    font-size: 0.86rem;
     color: #2b2b2b;
 }
 
@@ -337,7 +337,7 @@
     align-items: center;
     gap: 8px;
     font-weight: 600;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
 }
 
 .dx-ponto {
@@ -394,7 +394,7 @@
 }
 
 .dx-rodape-texto {
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     color: #5a5a5a;
 }
 
@@ -404,7 +404,7 @@
     border: 1px solid transparent;
     background-color: transparent;
     border-radius: 6px;
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     color: #2b2b2b;
     padding: 0 6px;
 }
@@ -425,7 +425,7 @@
 }
 
 .dx-pag-reticencias {
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     color: #7a7a7a;
     padding: 0 4px;
 }
@@ -441,7 +441,7 @@
 }
 
 .dx-detalhe-id {
-    font-size: 0.72rem;
+    font-size: 0.79rem;
     color: #6b6b6b;
 }
 
@@ -454,7 +454,7 @@
 }
 
 .dx-status {
-    font-size: 0.7rem;
+    font-size: 0.77rem;
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 999px;
@@ -480,7 +480,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.6rem 0.75rem;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
 }
 
 .dx-linha span {
@@ -524,7 +524,7 @@
     background-color: #ffffff;
     border: 1px solid #d0cdbf;
     color: #1f2a26;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     font-weight: 500;
     border-radius: 6px;
     padding: 0.55rem 0.5rem;
@@ -543,7 +543,7 @@
 .dx-btn-ia {
     background-color: #0f3d2e;
     color: #ffffff;
-    font-size: 0.82rem;
+    font-size: 0.9rem;
     font-weight: 600;
     border-radius: 6px;
     padding: 0.7rem 1rem;
@@ -559,7 +559,7 @@
     text-align: center;
     padding: 2.5rem 1rem;
     color: #6b6b6b;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
 }
 
 .dx-vazio i {
@@ -609,7 +609,7 @@
 
 .dx-modal p {
     color: #666;
-    font-size: 14px;
+    font-size: 15px;
     margin-bottom: 16px;
 }
 
@@ -627,7 +627,7 @@
     min-height: 40px;
     padding: 9px 16px;
     border-radius: 8px;
-    font-size: 0.875rem;
+    font-size: 0.96rem;
     font-weight: 600;
     transition:
             background-color 0.2s ease,
@@ -721,7 +721,7 @@
     display: block;
     margin-top: 3px;
     color: #777;
-    font-size: 0.72rem;
+    font-size: 0.79rem;
 }
 
 
@@ -746,7 +746,7 @@
 
 .dx-detalhe-valores small {
     color: #777;
-    font-size: 0.75rem;
+    font-size: 0.83rem;
 }
 
 .dx-diferenca-xml {
@@ -773,19 +773,19 @@
 .dx-detalhe-info > span {
     display: block;
     color: #777;
-    font-size: 0.78rem;
+    font-size: 0.86rem;
     margin-bottom: 5px;
 }
 
 .dx-detalhe-info strong {
     color: #4a4a4a;
-    font-size: 0.9rem;
+    font-size: 0.99rem;
 }
 
 .dx-detalhe-info p {
     margin: 0;
     color: #4a4a4a;
-    font-size: 0.86rem;
+    font-size: 0.95rem;
     line-height: 1.5;
 }
 
@@ -874,7 +874,7 @@
 /* Ícones Font Awesome da paginação */
 .dx-pag-seta {
     color: #0C3B2E;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
     transition: color 0.2s ease, background-color 0.2s ease;
 }
 

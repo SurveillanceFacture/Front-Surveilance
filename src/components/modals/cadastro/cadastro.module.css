@@ -36,7 +36,7 @@
 
 .modal label {
     color: var(--cor-principal);
-    font-size: 0.9rem;
+    font-size: 0.99rem;
     font-weight: 600;
 }
 
@@ -47,7 +47,7 @@
     border: 1px solid #ccc;
     border-radius: 7px;
     box-sizing: border-box;
-    font-size: 0.9rem;
+    font-size: 0.99rem;
 }
 
 .modal input:focus{
