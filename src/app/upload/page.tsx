@@ -630,7 +630,7 @@ function SecaoGestao({
                             </button>
                         )}
 
-                    {aviso && <p style={{color:"#0C3B2E"}} role="status">{aviso}</p>}
+                    {aviso && <strong style={{color:"#0C3B2E"}} role="status">{aviso}</strong>}
                     </div>
                 </section>
             )}
