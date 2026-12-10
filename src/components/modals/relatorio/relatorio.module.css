@@ -168,7 +168,7 @@
 }
 
 .texto {
-    color: #1a1a1a;
+    color: var(--cor-principal);
     font-size: 0.99rem;
     line-height: 1.6;
 }
