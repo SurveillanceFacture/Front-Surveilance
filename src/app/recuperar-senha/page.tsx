@@ -10,9 +10,6 @@ import {
     solicitarRedefinicaoSenha,
 } from "@/services/authService";
 
-// A mesma tela atende às duas etapas do fluxo do back:
-//  1. pede o e-mail            (POST /Autenticacao/esqueci-senha)
-//  2. pede código e nova senha (POST /Autenticacao/redefinir-senha)
 const RecuperarSenha = () => {
     const router = useRouter();
 
@@ -26,6 +23,8 @@ const RecuperarSenha = () => {
     const [enviando, setEnviando] = useState(false);
     const [erro, setErro] = useState("");
     const [sucesso, setSucesso] = useState("");
+    // Aviso mostrado no topo da etapa do código (acima dos campos).
+    const [aviso, setAviso] = useState("");
 
     const mensagemDeErro = (e: any, padrao: string) =>
         e?.response?.data?.detail ||
@@ -41,7 +40,7 @@ const RecuperarSenha = () => {
             setEnviando(true);
             await solicitarRedefinicaoSenha(email.trim());
             setCodigoSolicitado(true);
-            setSucesso("Se o e-mail estiver cadastrado, você receberá um código. Digite-o abaixo.");
+            setAviso("Se o e-mail estiver cadastrado, você receberá um código. Digite-o abaixo.");
         } catch (e) {
             setErro(mensagemDeErro(e, "Não foi possível enviar o código agora."));
         } finally {
@@ -87,6 +86,7 @@ const RecuperarSenha = () => {
 
                     {codigoSolicitado ? (
                         <form id={styles.forms} onSubmit={redefinir}>
+                            {aviso && <p style={{ color: "#0C3B2E" }} role="status">{aviso}</p>}
                             <div className={styles.campoPreenchimento}>
                                 <label className={styles.label} htmlFor="codigo">Código recebido por e-mail</label>
                                 <input
@@ -134,7 +134,7 @@ const RecuperarSenha = () => {
                             <button
                                 className={styles.btnLogin}
                                 type="button"
-                                onClick={() => { setCodigoSolicitado(false); setCodigo(""); setErro(""); setSucesso(""); }}
+                                onClick={() => { setCodigoSolicitado(false); setCodigo(""); setErro(""); setSucesso(""); setAviso(""); }}
                             >
                                 Pedir outro código
                             </button>

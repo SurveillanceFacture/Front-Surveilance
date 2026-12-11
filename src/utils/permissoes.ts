@@ -3,7 +3,7 @@
 export type Perfil = "administrador" | "auditor" | "gerente";
 
 export const ROTAS_POR_PERFIL: Record<Perfil, string[]> = {
-    administrador: ["/empresas", "/representantes", "/upload"],
+    administrador: ["/empresas", "/representantes"],
     auditor: ["/painel-executivo", "/divergencias", "/diagnostico", "/upload"],
     gerente: ["/painel-executivo", "/divergencias", "/upload"],
 };

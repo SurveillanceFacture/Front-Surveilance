@@ -66,103 +66,114 @@ export default function AppSidebar({ onAbrirConta }: AppSidebarProps) {
                 ? lojasAtivas[0].razaoSocial
                 : "Selecionar loja");
 
+    // O administrador só gerencia representantes e empresas: não tem seletor de loja,
+    // dashboard nem telas de análise.
+    const mostrarAnalise =
+        pode("/divergencias") || pode("/diagnostico") || pode("/upload");
+
     return (
         <Sidebar logoSrc="/logo.png">
-            <SidebarSection title="Visão geral">
-                <SidebarItem
-                    label={nomeLojaSelecionada}
-                    icon={faStore}
-                    variant="box"
-                    rightIcon={faChevronDown}
-                    expanded={open}
-                    onClick={() => setOpen((atual) => !atual)}
-                />
+            {!administrador && (
+                <SidebarSection title="Visão geral">
+                    <SidebarItem
+                        label={nomeLojaSelecionada}
+                        icon={faStore}
+                        variant="box"
+                        rightIcon={faChevronDown}
+                        expanded={open}
+                        onClick={() => setOpen((atual) => !atual)}
+                    />
 
-                {open && (
-                    <>
-                        {podeSelecionarGeral && (
-                            <SidebarItem
-                                label="Geral"
-                                icon={faShop}
-                                selected={lojaSelecionada === null}
-                                onClick={() => {
-                                    setLojaSelecionada(null);
-                                    setOpen(false);
-                                }}
-                            />
-                        )}
-
-                        {carregandoLojas && (
-                            <li className="px-3 py-2">
-                                Carregando lojas...
-                            </li>
-                        )}
-
-                        {erroLojas && (
-                            <li className="px-3 py-2">
-                                {erroLojas}
-                            </li>
-                        )}
-
-                        {!carregandoLojas &&
-                            !erroLojas &&
-                            lojasAtivas.length === 0 && (
-                                <li className="px-3 py-2">
-                                    Nenhuma loja ativa disponível.
-                                </li>
-                            )}
-
-                        {!carregandoLojas &&
-                            !erroLojas &&
-                            lojasAtivas.map((loja) => (
+                    {open && (
+                        <>
+                            {podeSelecionarGeral && (
                                 <SidebarItem
-                                    key={loja.lojaId}
-                                    label={loja.razaoSocial}
+                                    label="Geral"
                                     icon={faShop}
-                                    selected={
-                                        lojaSelecionada?.lojaId === loja.lojaId
-                                    }
+                                    selected={lojaSelecionada === null}
                                     onClick={() => {
-                                        setLojaSelecionada(loja);
+                                        setLojaSelecionada(null);
                                         setOpen(false);
                                     }}
                                 />
-                            ))}
-                    </>
-                )}
+                            )}
 
-                {pode("/painel-executivo") && (
-                    <SidebarItem
-                        label="Dashboard"
-                        href="/painel-executivo"
-                        icon={faTableColumns}
-                    />
-                )}
-            </SidebarSection>
+                            {carregandoLojas && (
+                                <li className="px-3 py-2">
+                                    Carregando lojas...
+                                </li>
+                            )}
 
-            <SidebarSection title="Análise de dados">
-                {pode("/divergencias") && (
-                    <SidebarItem
-                        label="Divergências em XMLs"
-                        href="/divergencias"
-                        icon={faListUl}
-                    />
-                )}
+                            {erroLojas && (
+                                <li className="px-3 py-2">
+                                    {erroLojas}
+                                </li>
+                            )}
 
-                {pode("/diagnostico") && (
-                    <SidebarItem
-                        label="Diagnóstico"
-                        href="/diagnostico"
-                        icon={faStethoscope}
-                    />
-                )}
+                            {!carregandoLojas &&
+                                !erroLojas &&
+                                lojasAtivas.length === 0 && (
+                                    <li className="px-3 py-2">
+                                        Nenhuma loja ativa disponível.
+                                    </li>
+                                )}
 
-                <SidebarItem
-                    label="Upload de XML"
-                    href="/upload"
-                    icon={faFileCode}
-                />
-            </SidebarSection>
+                            {!carregandoLojas &&
+                                !erroLojas &&
+                                lojasAtivas.map((loja) => (
+                                    <SidebarItem
+                                        key={loja.lojaId}
+                                        label={loja.razaoSocial}
+                                        icon={faShop}
+                                        selected={
+                                            lojaSelecionada?.lojaId === loja.lojaId
+                                        }
+                                        onClick={() => {
+                                            setLojaSelecionada(loja);
+                                            setOpen(false);
+                                        }}
+                                    />
+                                ))}
+                        </>
+                    )}
+
+                    {pode("/painel-executivo") && (
+                        <SidebarItem
+                            label="Dashboard"
+                            href="/painel-executivo"
+                            icon={faTableColumns}
+                        />
+                    )}
+                </SidebarSection>
+            )}
+
+            {mostrarAnalise && (
+                <SidebarSection title="Análise de dados">
+                    {pode("/divergencias") && (
+                        <SidebarItem
+                            label="Divergências em XMLs"
+                            href="/divergencias"
+                            icon={faListUl}
+                        />
+                    )}
+
+                    {pode("/diagnostico") && (
+                        <SidebarItem
+                            label="Diagnóstico"
+                            href="/diagnostico"
+                            icon={faStethoscope}
+                        />
+                    )}
+
+                    {pode("/upload") && (
+                        <SidebarItem
+                            label="Upload de XML"
+                            href="/upload"
+                            icon={faFileCode}
+                        />
+                    )}
+                </SidebarSection>
+            )}
 
             {administrador && (
                 <SidebarSection title="Representantes/Empresas">

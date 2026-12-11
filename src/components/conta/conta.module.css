@@ -187,3 +187,34 @@
         height: 120px;
     }
 }
+
+.mensagemSucesso {
+    margin: 4px 0 0;
+    color: #1f7a3d;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.btnCancelar {
+    align-self: center;
+    width: 180px;
+    height: 36px;
+    margin-top: 4px;
+    border: none;
+    border-radius: 9px;
+    background-color: #8e1b33;
+    color: #ffffff;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.btnCancelar:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.btnCancelar:disabled,
+.btnSalvar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

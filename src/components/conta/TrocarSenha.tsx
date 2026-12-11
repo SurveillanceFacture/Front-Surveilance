@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import axios from "axios";
 import styles from "./conta.module.css";
 import { editarSenha } from "@/services/usuarioService";
 import { useRouter } from "next/navigation";
@@ -10,18 +11,26 @@ export default function TrocarSenha({ obrigatorio, onFechar }: { obrigatorio?: b
     const router = useRouter();
     const [v, setV] = useState({ atual: "", nova: "", confirma: "" });
     const [erro, setErro] = useState("");
+    const [sucesso, setSucesso] = useState(false);
+
+    function sair() {
+        logout();
+        router.replace("/login");
+    }
 
     async function salvar(e: FormEvent) {
         e.preventDefault();
+        setErro("");
         if (v.nova.length < 8) return setErro("A nova senha precisa de 8 caracteres.");
         if (v.nova !== v.confirma) return setErro("As senhas não coincidem.");
         try {
             await editarSenha({ senhaAtual: v.atual, novaSenha: v.nova });
-            alert("Senha alterada. Entre novamente.");
-            logout();
-            router.replace("/login");
-        } catch (err: any) {
-            setErro(err.response?.data?.detail || "Não foi possível alterar a senha.");
+            setSucesso(true);
+            // Dá tempo de ler a mensagem antes de voltar para o login.
+            window.setTimeout(sair, 1800);
+        } catch (err: unknown) {
+            const detalhe = axios.isAxiosError(err) ? err.response?.data?.detail : undefined;
+            setErro(detalhe || "Não foi possível alterar a senha.");
         }
     }
 
@@ -35,14 +44,16 @@ export default function TrocarSenha({ obrigatorio, onFechar }: { obrigatorio?: b
                         <div className={styles.campo} key={k}>
                             <label>{r}</label>
                             <div className={styles.inputContainer}>
-                                <input type="password" required value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} />
+                                <input type="password" required disabled={sucesso} value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} />
                             </div>
                         </div>
                     ))}
                     {erro && <p role="alert">{erro}</p>}
-                    <button type="submit" className={styles.btnSalvar}>Salvar senha</button>
-                    <button type="button" className={styles.btnRemover} onClick={obrigatorio ? () => { logout(); router.replace("/login"); } : onFechar}>
-                        {obrigatorio ? "Sair" : "Cancelar"}
+                    {sucesso && <p className={styles.mensagemSucesso} role="status">Senha alterada com sucesso! Entre novamente.</p>}
+                    <button type="submit" className={styles.btnSalvar} disabled={sucesso}>Salvar senha</button>
+                    {/* Na troca obrigatória, cancelar encerra a sessão: a senha temporária não dá acesso ao sistema. */}
+                    <button type="button" className={styles.btnCancelar} disabled={sucesso} onClick={obrigatorio ? sair : onFechar}>
+                        Cancelar
                     </button>
                 </form>
             </div>
