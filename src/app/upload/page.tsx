@@ -722,13 +722,10 @@ function SecaoXml() {
             );
         }
 
-        const mensagensErro = [
-            ...invalidos,
-            ...leitura.erros
-        ];
-
-        if (mensagensErro.length > 0) {
-            setErro(mensagensErro.join(" "));
+        // Erros da leitura local (XML que não é NF-e, evento fiscal etc.) não são mostrados:
+        // o back analisa cada arquivo e devolve o motivo de qualquer recusa no resultado.
+        if (invalidos.length > 0) {
+            setErro(invalidos.join(" "));
         }
 
         if (leitura.documentos.length > 0) {
@@ -804,10 +801,6 @@ function SecaoXml() {
                 leitura.documentos,
                 lojaSelecionada.lojaId
             );
-        }
-
-        if (leitura.erros.length > 0) {
-            setErro(leitura.erros.join(" "));
         }
 
         setMensagem(
