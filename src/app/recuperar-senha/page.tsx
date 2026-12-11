@@ -162,7 +162,7 @@ const RecuperarSenha = () => {
                         </form>
                     )}
 
-                    <Link href="/login" style={{ color: "#0C3B2E", fontSize: "0.94rem" }}>
+                    <Link href="/login" style={{ color: "#0C3B2E", fontSize: "0.94rem", display: "inline-block", marginTop: 20 }}>
                         Voltar ao login
                     </Link>
 
